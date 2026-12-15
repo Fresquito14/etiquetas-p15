@@ -1,6 +1,6 @@
 // Interfaz: chat con Claude, vista previa de etiquetas e impresión por Bluetooth.
 
-import { MODELOS, MODELO_POR_DEFECTO } from "./config.js";
+import { MODELOS, MODELO_POR_DEFECTO, VERSION_APP } from "./config.js";
 import { cargarTabla } from "./caducidad.js";
 import { prepararFuentes, bitsACanvas, renderPrueba } from "./render.js";
 import { cargarIconos, plantillasPropias, borrarPropia } from "./plantillas.js";
@@ -15,6 +15,17 @@ let ocupado = false;
 let foto = null; // {media_type, data, url}
 let colaImpresion = Promise.resolve();
 const listo = Promise.all([cargarTabla(), prepararFuentes(), cargarIconos()]);
+// El módulo de Claude se precarga al abrir la app: si falla, se ve en seguida y no al enviar.
+let promesaClaude = null;
+function moduloClaude() {
+  if (!promesaClaude) {
+    promesaClaude = import("./claude.js").catch((e) => {
+      promesaClaude = null; // que el siguiente intento vuelva a probar
+      throw e;
+    });
+  }
+  return promesaClaude;
+}
 
 // --------------------------------------------------------------------------- ajustes
 
@@ -259,18 +270,21 @@ function pintarPlantilla(plantilla, bits) {
 async function enviar() {
   if (ocupado) return;
   const texto = $("texto").value.trim();
-  if (!texto && !foto) return;
+  if (!texto && !foto) {
+    aviso("Escribe, dicta o adjunta una foto antes de enviar.");
+    $("texto").focus();
+    return;
+  }
   if (!ajustes.clave) {
     aviso("Primero pon tu clave de la API de Claude en ⚙ Ajustes.", "mal");
     abrirAjustes();
     return;
   }
-  await listo;
-  const { Conversacion, mensajeDeError } = await import("./claude.js");
-  if (!conversacion) {
-    conversacion = new Conversacion({ apiKey: ajustes.clave, modelo: ajustes.modelo, autor: ajustes.autor });
-  }
 
+  // Lo primero, que se vea que se ha enviado.
+  ocupado = true;
+  $("btn-enviar").disabled = true;
+  ocultarAviso();
   const yo = burbuja("usuario", texto);
   if (foto) {
     const img = document.createElement("img");
@@ -281,13 +295,16 @@ async function enviar() {
   $("texto").value = "";
   autoAltura();
   quitarFoto();
-  ocupado = true;
-  $("btn-enviar").disabled = true;
-  ocultarAviso();
 
   let respuesta = burbuja("claude escribiendo");
   let acumulado = "";
+  let modulo = null;
   try {
+    await listo;
+    modulo = await moduloClaude();
+    if (!conversacion) {
+      conversacion = new modulo.Conversacion({ apiKey: ajustes.clave, modelo: ajustes.modelo, autor: ajustes.autor });
+    }
     await conversacion.enviar({ texto, imagen }, {
       alTexto: (delta) => {
         acumulado += delta;
@@ -305,8 +322,9 @@ async function enviar() {
     });
     if (!acumulado.trim()) respuesta.remove();
   } catch (e) {
+    console.error(e);
     if (!acumulado.trim()) respuesta.remove();
-    burbuja("error", mensajeDeError(e));
+    burbuja("error", modulo ? modulo.mensajeDeError(e) : `No se pudo cargar la app: ${e?.message || e}. Cierra y vuelve a abrirla.`);
   } finally {
     respuesta.classList.remove("escribiendo");
     ocupado = false;
@@ -316,6 +334,10 @@ async function enviar() {
 }
 
 $("form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  enviar();
+});
+$("btn-enviar").addEventListener("click", (ev) => {
   ev.preventDefault();
   enviar();
 });
@@ -400,8 +422,13 @@ if (!Reconocimiento) {
 
 // --------------------------------------------------------------------------- arranque
 
+// Ningún fallo debe quedar en silencio.
+window.addEventListener("error", (ev) => aviso(`Error: ${ev.message}`, "mal"));
+window.addEventListener("unhandledrejection", (ev) => aviso(`Error: ${ev.reason?.message || ev.reason}`, "mal"));
+
+$("version").textContent = `Versión ${VERSION_APP}`;
 pintarImpresora("desconectada");
-listo.catch((e) => aviso(`Error cargando la app: ${e.message}`, "mal"));
+listo.then(moduloClaude).catch((e) => aviso(`Error cargando la app: ${e?.message || e}`, "mal"));
 if (!ajustes.clave) setTimeout(abrirAjustes, 300);
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});

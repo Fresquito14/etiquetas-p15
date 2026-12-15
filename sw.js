@@ -1,12 +1,12 @@
 // Caché para que la app abra al instante y funcione sin cobertura (salvo hablar con Claude).
 // Sube VERSION cada vez que publiques cambios.
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = `etiquetas-${VERSION}`;
 const ARCHIVOS = [
   "./", "index.html", "estilo.css", "manifest.webmanifest",
   "js/app.js", "js/claude.js", "js/config.js", "js/caducidad.js", "js/plantillas.js",
   "js/plantillas_base.js", "js/render.js", "js/raster.js", "js/printer.js",
-  "data/caducidades.json", "data/iconos.json",
+  "data/caducidades.json", "data/iconos.json", "vendor/anthropic-sdk-1.21.0.js",
   "icons/icono-192.png", "icons/icono-512.png",
   "fonts/BarlowCondensed-Bold.ttf", "fonts/BarlowCondensed-SemiBold.ttf",
   "fonts/BarlowSemiCondensed-Bold.ttf", "fonts/BarlowSemiCondensed-SemiBold.ttf",
@@ -28,8 +28,8 @@ self.addEventListener("activate", (ev) => {
 self.addEventListener("fetch", (ev) => {
   const url = new URL(ev.request.url);
   if (ev.request.method !== "GET" || url.hostname === "api.anthropic.com") return;
-  // Propios y el SDK de esm.sh: primero la red (para coger cambios), si no hay, la caché.
-  if (url.origin === location.origin || url.hostname === "esm.sh") {
+  // Archivos propios: primero la red (para coger cambios); sin conexión, la caché.
+  if (url.origin === location.origin) {
     ev.respondWith(fetch(ev.request).then((r) => {
       if (r.ok) {
         const copia = r.clone();

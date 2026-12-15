@@ -3,7 +3,8 @@
 //     le devuelve cómo quedan en 1 bit en el turno siguiente.
 //   guardar_plantilla: crea o actualiza una plantilla propia (se guarda en el móvil).
 
-import Anthropic from "https://esm.sh/@anthropic-ai/sdk@1.21.0";
+// SDK oficial empaquetado en un solo archivo (vendor/), sin depender de ningún CDN.
+import Anthropic from "../vendor/anthropic-sdk-1.21.0.js";
 import { ESTILOS } from "./config.js";
 import { tabla, hoyISO, deISO } from "./caducidad.js";
 import { bitsAPngBase64 } from "./render.js";
