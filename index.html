@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#16181d">
+  <title>Etiquetas P15</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icono-192.png">
+  <link rel="apple-touch-icon" href="icons/icono-192.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <h1>Etiquetas</h1>
+    <button id="btn-impresora" class="chip" title="Conectar impresora">
+      <span class="punto"></span><span id="txt-impresora">Conectar P15</span>
+    </button>
+    <button id="btn-nueva" class="icono" title="Nueva conversación" aria-label="Nueva conversación">✚</button>
+    <button id="btn-ajustes" class="icono" title="Ajustes" aria-label="Ajustes">⚙</button>
+  </header>
+
+  <main id="chat">
+    <div class="bienvenida">
+      <p><b>¿Qué etiquetas necesitas?</b></p>
+      <p>Escribe o dicta, por ejemplo <i>“pechuga de pollo y salsa boloñesa de hoy”</i>, o haz una foto
+        del ticket 📷. También diseños especiales: <i>“una con un dinosaurio que ponga Feliz cumple”</i>.</p>
+    </div>
+  </main>
+
+  <div id="aviso" hidden></div>
+
+  <footer>
+    <div id="adjunto" hidden>
+      <img id="adjunto-img" alt="Foto adjunta">
+      <button id="adjunto-quitar" aria-label="Quitar foto">✕</button>
+    </div>
+    <form id="form">
+      <label class="icono" title="Foto de un ticket">📷
+        <input id="foto" type="file" accept="image/*" capture="environment" hidden>
+      </label>
+      <textarea id="texto" rows="1" placeholder="Pide tus etiquetas…" enterkeyhint="send"></textarea>
+      <button type="button" id="btn-voz" class="icono" title="Dictar" aria-label="Dictar">🎤</button>
+      <button type="submit" id="btn-enviar" class="icono enviar" aria-label="Enviar">➤</button>
+    </form>
+  </footer>
+
+  <dialog id="ajustes">
+    <form method="dialog" id="form-ajustes">
+      <h2>Ajustes</h2>
+      <label>Clave de la API de Claude
+        <input id="clave" type="password" autocomplete="off" placeholder="sk-ant-…">
+      </label>
+      <p class="nota">Se crea en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>
+        (es aparte de la suscripción de claude.ai). Se guarda solo en este móvil. Pon un límite de gasto mensual en la consola.</p>
+      <label>Modelo
+        <select id="modelo"></select>
+      </label>
+      <p class="nota">Sonnet: unos 1–4 céntimos por petición. Haiku: mucho más barato. Opus: el que mejor diseña.</p>
+      <label>Iniciales para las etiquetas (opcional)
+        <input id="autor" maxlength="6" placeholder="p. ej. JF">
+      </label>
+      <div class="fila">
+        <button type="button" id="btn-prueba">Imprimir prueba</button>
+        <button type="submit" value="ok" class="primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

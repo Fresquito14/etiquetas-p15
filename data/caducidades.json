@@ -1,0 +1,155 @@
+{
+ "categorias": {
+  "carne_cruda": {
+   "dias": 2,
+   "icono": "vaca",
+   "alias": [
+    "carne",
+    "ternera",
+    "cerdo",
+    "cordero",
+    "filete",
+    "chuleta"
+   ]
+  },
+  "carne_picada": {
+   "dias": 1,
+   "alias": [
+    "picada",
+    "hamburguesa"
+   ]
+  },
+  "ave_cruda": {
+   "dias": 2,
+   "icono": "pollo",
+   "alias": [
+    "pollo",
+    "pavo",
+    "ave"
+   ]
+  },
+  "pescado_crudo": {
+   "dias": 1,
+   "icono": "pez",
+   "alias": [
+    "pescado",
+    "marisco",
+    "merluza",
+    "salmon",
+    "atun"
+   ]
+  },
+  "marinado": {
+   "dias": 2,
+   "alias": [
+    "adobo",
+    "marinada"
+   ]
+  },
+  "cocinado": {
+   "dias": 3,
+   "alias": [
+    "guiso",
+    "asado",
+    "plato",
+    "elaborado",
+    "cocido",
+    "arroz",
+    "pasta"
+   ]
+  },
+  "salsas": {
+   "dias": 3,
+   "alias": [
+    "salsa",
+    "alioli",
+    "mayonesa",
+    "vinagreta",
+    "pesto"
+   ]
+  },
+  "caldos": {
+   "dias": 3,
+   "alias": [
+    "caldo",
+    "fondo",
+    "sopa",
+    "crema"
+   ]
+  },
+  "verdura_cortada": {
+   "dias": 3,
+   "alias": [
+    "verdura",
+    "ensalada",
+    "cebolla",
+    "pimiento",
+    "hortaliza"
+   ]
+  },
+  "fruta_cortada": {
+   "dias": 2,
+   "alias": [
+    "fruta"
+   ]
+  },
+  "lacteo_abierto": {
+   "dias": 3,
+   "alias": [
+    "leche",
+    "nata",
+    "yogur",
+    "queso",
+    "lacteo"
+   ]
+  },
+  "postre": {
+   "dias": 3,
+   "alias": [
+    "tarta",
+    "flan",
+    "natillas",
+    "mousse",
+    "bizcocho"
+   ]
+  },
+  "descongelado": {
+   "dias": 1,
+   "alias": [
+    "descongelar"
+   ]
+  },
+  "conserva_abierta": {
+   "dias": 3,
+   "alias": [
+    "conserva",
+    "lata",
+    "bote"
+   ]
+  },
+  "envasado_vacio": {
+   "dias": 7,
+   "alias": [
+    "vacio"
+   ]
+  },
+  "seco_abierto": {
+   "dias": 30,
+   "alias": [
+    "harina",
+    "especias",
+    "legumbre",
+    "seco"
+   ]
+  },
+  "congelado": {
+   "dias": 90,
+   "plantilla": "congelado",
+   "alias": [
+    "congelar",
+    "congelacion"
+   ]
+  }
+ },
+ "por_defecto": "cocinado"
+}
