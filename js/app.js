@@ -3,6 +3,7 @@
 import { MODELOS, MODELO_POR_DEFECTO } from "./config.js";
 import { cargarTabla } from "./caducidad.js";
 import { prepararFuentes, bitsACanvas, renderPrueba } from "./render.js";
+import { cargarIconos, plantillasPropias, borrarPropia } from "./plantillas.js";
 import { aBitmap } from "./raster.js";
 import { P15, hayBluetooth } from "./printer.js";
 
@@ -13,7 +14,7 @@ let conversacion = null;
 let ocupado = false;
 let foto = null; // {media_type, data, url}
 let colaImpresion = Promise.resolve();
-const listo = Promise.all([cargarTabla(), prepararFuentes()]);
+const listo = Promise.all([cargarTabla(), prepararFuentes(), cargarIconos()]);
 
 // --------------------------------------------------------------------------- ajustes
 
@@ -25,7 +26,31 @@ const ajustes = {
 
 for (const m of MODELOS) $("modelo").append(new Option(m.nombre, m.id));
 
+function pintarPropias() {
+  const ul = $("propias");
+  ul.replaceChildren();
+  const lista = plantillasPropias();
+  $("sin-propias").hidden = lista.length > 0;
+  for (const p of lista) {
+    const li = document.createElement("li");
+    const nombre = document.createElement("span");
+    nombre.textContent = p.nombre;
+    const borrar = document.createElement("button");
+    borrar.type = "button";
+    borrar.textContent = "🗑";
+    borrar.title = `Borrar ${p.nombre}`;
+    borrar.onclick = () => {
+      borrarPropia(p.id);
+      conversacion = null; // el catálogo ha cambiado
+      pintarPropias();
+    };
+    li.append(nombre, borrar);
+    ul.append(li);
+  }
+}
+
 function abrirAjustes() {
+  pintarPropias();
   $("clave").value = ajustes.clave;
   $("modelo").value = ajustes.modelo;
   $("autor").value = ajustes.autor;
@@ -132,7 +157,8 @@ async function alPulsarImprimir(boton, trabajos) {
 $("btn-prueba").onclick = async () => {
   try {
     await asegurarImpresora();
-    await imprimir([{ bits: renderPrueba().bits, copias: 1, titulo: "la prueba" }]);
+    await listo;
+    await imprimir([{ bits: (await renderPrueba()).bits, copias: 1, titulo: "la prueba" }]);
   } catch (e) {
     if (e.name !== "NotFoundError") aviso(e.message, "mal");
   }
@@ -170,7 +196,7 @@ function pintarTexto(div, texto) {
 function pintarLote(lista) {
   const lote = document.createElement("div");
   lote.className = "lote";
-  const items = lista.map((l) => ({ bits: l.bits, copias: l.spec.copias, titulo: l.titulo, etiqueta: l.etiqueta }));
+  const items = lista.map((l) => ({ bits: l.bits, copias: l.copias, titulo: l.titulo, valores: l.valores }));
   for (const it of items) {
     const t = document.createElement("div");
     t.className = "tarjeta";
@@ -179,8 +205,8 @@ function pintarLote(lista) {
     pie.className = "pie";
     const titulo = document.createElement("span");
     titulo.className = "titulo";
-    titulo.textContent = it.etiqueta
-      ? `${it.titulo} · cad. ${it.etiqueta.caducidad.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "numeric" })}`
+    titulo.textContent = it.valores
+      ? `${it.titulo} · cad. ${it.valores.caducidad.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "numeric" })}`
       : it.titulo;
     const copias = document.createElement("div");
     copias.className = "copias";
@@ -212,6 +238,20 @@ function pintarLote(lista) {
     lote.append(todas);
     actualizarTodas();
   }
+  chat.append(lote);
+  bajar();
+}
+
+function pintarPlantilla(plantilla, bits) {
+  const t = document.createElement("div");
+  t.className = "tarjeta plantilla";
+  const cab = document.createElement("div");
+  cab.className = "titulo";
+  cab.textContent = `Plantilla guardada: ${plantilla.nombre} (ejemplo)`;
+  t.append(cab, bitsACanvas(bits, 3));
+  const lote = document.createElement("div");
+  lote.className = "lote";
+  lote.append(t);
   chat.append(lote);
   bajar();
 }
@@ -255,6 +295,7 @@ async function enviar() {
         bajar();
       },
       alEtiquetas: (lista) => pintarLote(lista),
+      alPlantilla: ({ plantilla, bits }) => pintarPlantilla(plantilla, bits),
       alNuevoBloque: () => {
         respuesta.classList.remove("escribiendo");
         if (!acumulado.trim()) respuesta.remove();

@@ -22,15 +22,30 @@ export const MODELOS = [
 ];
 export const MODELO_POR_DEFECTO = "claude-sonnet-5-5";
 
-// Fuentes incluidas (todas libres, OFL/Apache). La clave es el nombre CSS.
+// Fuentes incluidas (todas libres, OFL/Apache). "peso" admite rango en las variables.
 export const FUENTES = [
-  { familia: "Barlow Condensed", peso: 700, archivo: "BarlowCondensed-Bold.ttf" },
-  { familia: "Barlow Condensed", peso: 600, archivo: "BarlowCondensed-SemiBold.ttf" },
-  { familia: "Barlow Semi Condensed", peso: 700, archivo: "BarlowSemiCondensed-Bold.ttf" },
-  { familia: "Barlow Semi Condensed", peso: 600, archivo: "BarlowSemiCondensed-SemiBold.ttf" },
-  { familia: "Barlow", peso: 600, archivo: "Barlow-SemiBold.ttf" },
-  { familia: "Anton", peso: 400, archivo: "Anton-Regular.ttf" },
-  { familia: "Pacifico", peso: 400, archivo: "Pacifico-Regular.ttf" },
-  { familia: "Lobster", peso: 400, archivo: "Lobster-Regular.ttf" },
-  { familia: "Mountains of Christmas", peso: 700, archivo: "MountainsofChristmas-Bold.ttf" },
+  { familia: "Barlow Condensed", peso: "700", archivo: "BarlowCondensed-Bold.ttf" },
+  { familia: "Barlow Condensed", peso: "600", archivo: "BarlowCondensed-SemiBold.ttf" },
+  { familia: "Barlow Semi Condensed", peso: "700", archivo: "BarlowSemiCondensed-Bold.ttf" },
+  { familia: "Barlow Semi Condensed", peso: "600", archivo: "BarlowSemiCondensed-SemiBold.ttf" },
+  { familia: "Barlow", peso: "600", archivo: "Barlow-SemiBold.ttf" },
+  { familia: "Oswald", peso: "200 700", archivo: "Oswald.ttf" },
+  { familia: "Bebas Neue", peso: "400", archivo: "BebasNeue-Regular.ttf" },
+  { familia: "Fredoka", peso: "300 700", archivo: "Fredoka.ttf" },
+  { familia: "Anton", peso: "400", archivo: "Anton-Regular.ttf" },
+  { familia: "Pacifico", peso: "400", archivo: "Pacifico-Regular.ttf" },
+  { familia: "Lobster", peso: "400", archivo: "Lobster-Regular.ttf" },
+  { familia: "Mountains of Christmas", peso: "700", archivo: "MountainsofChristmas-Bold.ttf" },
 ];
+
+// Estilos de letra para el texto principal de las plantillas (atributo data-fuente="titulo").
+export const ESTILOS = {
+  cocina: { familia: "Barlow Condensed", peso: 700, desc: "condensada y clara (por defecto)" },
+  moderno: { familia: "Oswald", peso: 600, desc: "condensada elegante" },
+  rotulado: { familia: "Bebas Neue", peso: 400, mayus: true, desc: "rótulo en mayúsculas" },
+  redondo: { familia: "Fredoka", peso: 600, desc: "redondeada y simpática (niños)" },
+  impacto: { familia: "Anton", peso: 400, desc: "muy gruesa, tipo Impact" },
+  manuscrito: { familia: "Pacifico", peso: 400, desc: "a mano" },
+  retro: { familia: "Lobster", peso: 400, desc: "rotulación retro" },
+  navidad: { familia: "Mountains of Christmas", peso: 700, desc: "navideña" },
+};

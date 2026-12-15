@@ -1,15 +1,17 @@
 // Caché para que la app abra al instante y funcione sin cobertura (salvo hablar con Claude).
 // Sube VERSION cada vez que publiques cambios.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `etiquetas-${VERSION}`;
 const ARCHIVOS = [
   "./", "index.html", "estilo.css", "manifest.webmanifest",
-  "js/app.js", "js/claude.js", "js/config.js", "js/caducidad.js", "js/iconos.js",
-  "js/render.js", "js/raster.js", "js/printer.js", "data/caducidades.json",
+  "js/app.js", "js/claude.js", "js/config.js", "js/caducidad.js", "js/plantillas.js",
+  "js/plantillas_base.js", "js/render.js", "js/raster.js", "js/printer.js",
+  "data/caducidades.json", "data/iconos.json",
   "icons/icono-192.png", "icons/icono-512.png",
   "fonts/BarlowCondensed-Bold.ttf", "fonts/BarlowCondensed-SemiBold.ttf",
   "fonts/BarlowSemiCondensed-Bold.ttf", "fonts/BarlowSemiCondensed-SemiBold.ttf",
-  "fonts/Barlow-SemiBold.ttf", "fonts/Anton-Regular.ttf", "fonts/Pacifico-Regular.ttf",
+  "fonts/Barlow-SemiBold.ttf", "fonts/Oswald.ttf", "fonts/BebasNeue-Regular.ttf",
+  "fonts/Fredoka.ttf", "fonts/Anton-Regular.ttf", "fonts/Pacifico-Regular.ttf",
   "fonts/Lobster-Regular.ttf", "fonts/MountainsofChristmas-Bold.ttf",
 ];
 
