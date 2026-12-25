@@ -14,6 +14,9 @@ let campos = {};
 let estilo = ""; // letra elegida; vacío = la del formato
 let vista = null; // {bits, titulo} de lo que se está viendo
 let turno = 0;
+let enPuntos = false; // se está mirando en puntos
+let pintando = null; // promesa mientras se dibuja
+let pendiente = false; // ha cambiado algo desde que se empezó a dibujar
 
 export function configurarGaleria(o) {
   opciones = o;
@@ -108,6 +111,7 @@ function segmentos(opciones, elegida, alElegir) {
     b.type = "button";
     b.textContent = texto;
     b.setAttribute("aria-pressed", valor === elegida);
+    b.onmousedown = (ev) => ev.preventDefault(); // no quita el foco del texto: el teclado no se cierra
     b.onclick = () => {
       for (const otro of caja.children) otro.setAttribute("aria-pressed", otro === b);
       alElegir(valor);
@@ -159,6 +163,9 @@ export function abrirFormulario(p) {
   }
   $("gal-campos").replaceChildren(...controles);
   $("gal-copias").textContent = "1";
+  vista = null;
+  $("gal-imprimir").disabled = true;
+  $("gal-previa").replaceChildren();
   if (!$("galeria").open) $("galeria").showModal();
   $("galeria").scrollTop = 0;
   previa();
@@ -175,29 +182,51 @@ export function abrirGaleria() {
   return pintarLista();
 }
 
-async function previa() {
-  const mio = ++turno;
+/** Redibuja con lo último que haya: si llegan varios cambios seguidos, se salta los intermedios. */
+function previa() {
+  turno++;
+  pendiente = true;
+  pintando ||= (async () => {
+    try {
+      while (pendiente) {
+        pendiente = false;
+        await pintarPrevia(turno);
+      }
+    } finally {
+      pintando = null;
+    }
+  })();
+  return pintando;
+}
+
+// La vista anterior se queda en pantalla hasta tener lista la nueva.
+async function pintarPrevia(mio) {
   const p = actual;
+  if (!p) return;
+  const sinVista = () => {
+    vista = null;
+    $("gal-imprimir").disabled = true;
+  };
   const datos = limpios();
   const obligatorio = p.campos.find((c) => c.obligatorio);
   const falta = p.campos.some((c) => c.obligatorio && !datos[c.nombre]);
-  $("gal-error").textContent = "";
-  vista = null;
-  $("gal-imprimir").disabled = true;
   try {
     // Mientras no hay texto se enseña el ejemplo, en gris, y no se puede imprimir.
     const usados = falta ? { ...Object.fromEntries(Object.entries(p.ejemplo || {}).map(([k, v]) => [k, String(v)])), ...datos } : datos;
-    if (usados.elaboracion && p.comida && !deISO(usados.elaboracion)) return;
+    if (usados.elaboracion && p.comida && !deISO(usados.elaboracion)) return sinVista();
     if (usados.dias) usados.dias = parseInt(usados.dias, 10);
-    const { bits, svg } = await renderPlantilla(p, usados, { autor: opciones.autor(), estilo });
+    const dibujo = await renderPlantilla(p, usados, { autor: opciones.autor(), estilo });
     if (mio !== turno) return;
-    $("gal-previa").replaceChildren(vistaEtiqueta({ bits, svg }));
+    $("gal-previa").replaceChildren(vistaEtiqueta(dibujo, { enPuntos, alCambiar: (v) => (enPuntos = v) }));
+    $("gal-error").textContent = "";
     $("gal-previa").classList.toggle("ejemplo", falta);
-    if (falta) return;
-    vista = { bits, titulo: datos[obligatorio?.nombre] || p.nombre };
+    if (falta) return sinVista();
+    vista = { bits: dibujo.bits, titulo: datos[obligatorio?.nombre] || p.nombre };
     $("gal-imprimir").disabled = false;
   } catch (e) {
-    if (mio === turno) $("gal-error").textContent = e.message;
+    if (mio !== turno) return;
+    sinVista();
+    $("gal-error").textContent = e.message;
   }
 }
 
@@ -209,6 +238,7 @@ $("gal-mas").onclick = () => copias(1);
 $("gal-volver").onclick = abrirGaleria;
 $("gal-cerrar").onclick = () => $("galeria").close();
 $("gal-imprimir").onclick = async () => {
+  await pintando; // que se imprima lo último que se ha escrito
   if (!vista) return;
   const trabajo = { ...vista, copias: +$("gal-copias").textContent };
   $("gal-imprimir").disabled = true;

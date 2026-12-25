@@ -158,6 +158,8 @@ button:disabled { opacity: .5; }
 .lista .abrir span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lista small, #recientes small { color: var(--suave); }
 
+#gal-previa:empty { aspect-ratio: 264 / 108; }
+
 /* Vista en vector o en puntos, editor de texto y letras */
 canvas.puntos { image-rendering: pixelated; }
 .vista { display: grid; }

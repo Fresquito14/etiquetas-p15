@@ -121,10 +121,10 @@ async function dibujar(svg) {
   }
 }
 
-/** Convierte un SVG en {bits (lo que se imprime), svg (el dibujo vectorial, para enseñarlo)}. */
+/** Convierte un SVG en {bits (lo que se imprime), svg (el dibujo vectorial), lienzo (ya pintado)}. */
 export async function renderSVG(svg) {
   const d = await dibujar(svg);
-  return { bits: aBits(d.lienzo), svg: d.svg };
+  return { bits: aBits(d.lienzo), svg: d.svg, lienzo: d.lienzo };
 }
 
 // --------------------------------------------------------------------------- patrón de prueba
@@ -171,30 +171,49 @@ export function bitsACanvas(bits, escala = 1) {
 /**
  * Vista de una etiqueta para la pantalla: el diseño vectorial nítido y, al tocar el botón, los puntos
  * que imprime el cabezal. Lo guardado antes de tener el vector solo enseña los puntos.
+ * Con `lienzo` (recién dibujado) sale completa al momento; si no, se reserva su sitio y se dibuja del svg.
  */
-export function vistaEtiqueta({ bits, svg }, { boton = true } = {}) {
+export function vistaEtiqueta({ bits, svg, lienzo }, { boton = true, enPuntos = false, alCambiar } = {}) {
   const caja = document.createElement("div");
   caja.className = "vista";
   const puntos = bitsACanvas(bits, 4);
   puntos.className = "puntos";
   caja.append(puntos);
   if (!svg) return caja;
-  dibujar(svg).then(({ lienzo }) => {
-    lienzo.className = "diseno";
-    puntos.hidden = true;
-    caja.prepend(lienzo);
-    if (!boton) return;
-    const b = document.createElement("button");
+  let diseno = null;
+  const b = document.createElement("button");
+  const pintar = () => {
+    if (diseno) diseno.hidden = enPuntos;
+    puntos.hidden = !!diseno && !enPuntos;
+    b.textContent = enPuntos ? "Ver diseño" : "Ver puntos de impresión";
+  };
+  const poner = (c) => {
+    c.className = "diseno";
+    diseno = c;
+    caja.prepend(c);
+    puntos.style.visibility = "";
+    pintar();
+  };
+  if (boton) {
     b.type = "button";
     b.className = "ver-puntos";
-    b.textContent = "Ver puntos de impresión";
     b.onclick = () => {
-      puntos.hidden = !puntos.hidden;
-      lienzo.hidden = !puntos.hidden;
-      b.textContent = puntos.hidden ? "Ver puntos de impresión" : "Ver diseño";
+      enPuntos = !enPuntos;
+      pintar();
+      alCambiar?.(enPuntos);
     };
     caja.append(b);
-  }).catch(() => {}); // quedan los puntos
+  }
+  pintar();
+  if (lienzo) {
+    poner(lienzo);
+  } else {
+    puntos.style.visibility = "hidden";
+    dibujar(svg).then((d) => poner(d.lienzo)).catch(() => {
+      puntos.style.visibility = ""; // quedan los puntos
+      b.remove();
+    });
+  }
   return caja;
 }
 

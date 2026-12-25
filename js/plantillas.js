@@ -408,8 +408,7 @@ export function rellenar(plantilla, campos = {}, { estilo, autor } = {}) {
 
 export async function renderPlantilla(plantilla, campos, opciones) {
   const { raiz, valores } = rellenar(plantilla, campos, opciones);
-  const { bits, svg } = await renderSVG(raiz);
-  return { bits, svg, valores };
+  return { ...(await renderSVG(raiz)), valores };
 }
 
 // --------------------------------------------------------------------------- catálogo
