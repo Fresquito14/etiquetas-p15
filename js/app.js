@@ -606,6 +606,21 @@ if (!Reconocimiento) {
   };
 }
 
+// --------------------------------------------------------------------------- teclado
+
+// La app ocupa justo lo que se ve por encima del teclado. En Android la página ya encoge sola y no cambia nada.
+const visible = window.visualViewport;
+function seguirPantalla() {
+  if (!visible || visible.scale > 1.01) return; // ampliada con los dedos: no tocar
+  if (window.scrollY) window.scrollTo(0, 0);
+  const raiz = document.documentElement.style;
+  raiz.setProperty("--alto", `${visible.height}px`);
+  raiz.setProperty("--arriba", `${visible.offsetTop}px`);
+}
+visible?.addEventListener("resize", seguirPantalla);
+visible?.addEventListener("scroll", seguirPantalla);
+seguirPantalla();
+
 // --------------------------------------------------------------------------- arranque
 
 // Ningún fallo debe quedar en silencio.

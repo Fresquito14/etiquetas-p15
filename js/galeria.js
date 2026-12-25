@@ -259,9 +259,10 @@ function mostrarCampo() {
   if (!el?.matches("#gal-campos input, #gal-campos textarea")) return;
   const campo = el.getBoundingClientRect();
   const arriba = $("gal-previa").getBoundingClientRect().bottom + 28; // deja ver también el título del campo
-  const abajo = window.innerHeight - 12;
+  const ver = window.visualViewport;
+  const abajo = (ver ? ver.offsetTop + ver.height : window.innerHeight) - 12;
   if (campo.top < arriba) $("galeria").scrollTop -= arriba - campo.top;
   else if (campo.bottom > abajo) $("galeria").scrollTop += Math.min(campo.bottom - abajo, campo.top - arriba);
 }
 $("gal-campos").addEventListener("focusin", () => requestAnimationFrame(mostrarCampo));
-window.addEventListener("resize", mostrarCampo); // al abrirse el teclado la pantalla encoge
+(window.visualViewport || window).addEventListener("resize", () => requestAnimationFrame(mostrarCampo)); // se abre el teclado

@@ -177,6 +177,10 @@ dialog textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; b
 /* Escribir sin que se mueva la pantalla: con letra de menos de 16px el móvil hace zoom al tocar el cuadro */
 input, select, textarea, dialog input, dialog select, dialog textarea { font-size: 16px; }
 html, body { overflow: hidden; overscroll-behavior: none; }
+/* En iPhone el teclado tapa la página y la desplaza en vez de encogerla: app.js mide la zona visible */
+body { position: fixed; top: var(--arriba, 0px); left: 0; height: var(--alto, 100%); }
+dialog { inset: var(--arriba, 0px) 0 calc(100% - var(--arriba, 0px) - var(--alto, 100%)) 0; max-height: calc(var(--alto, 100dvh) - 24px); overflow-y: auto; }
+dialog.grande { height: var(--alto, 100dvh); max-height: none; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body, dialog { touch-action: pan-x pan-y; }
 main, dialog { overscroll-behavior: contain; }
