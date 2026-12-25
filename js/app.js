@@ -2,7 +2,7 @@
 
 import { MODELOS, MODELO_POR_DEFECTO, VERSION_APP } from "./config.js";
 import { cargarTabla } from "./caducidad.js";
-import { prepararFuentes, bitsACanvas, renderPrueba } from "./render.js";
+import { prepararFuentes, vistaEtiqueta, renderPrueba } from "./render.js";
 import { cargarIconos, plantillasPropias, borrarPropia, buscarPlantilla } from "./plantillas.js";
 import { configurarGaleria, abrirGaleria, abrirFormulario } from "./galeria.js";
 import { configurarSelector } from "./selector_iconos.js";
@@ -135,7 +135,7 @@ async function abrirConversacion(id) {
     else if (v.tipo === "claude") pintarTexto(burbuja("claude"), v.texto);
     else if (v.tipo === "error") burbuja("error", v.texto);
     else if (v.tipo === "lote") pintarLote(v.items);
-    else if (v.tipo === "plantilla") pintarPlantilla(v.nombre, v.bits);
+    else if (v.tipo === "plantilla") pintarPlantilla(v.nombre, v.bits, v.svg);
   }
   bajar();
 }
@@ -215,6 +215,7 @@ const ATAJOS = { zapatos: "Zapatos", congelado: "Congelado", regalo: "Regalo", t
     b.onclick = () => listo.then(accion).catch((e) => aviso(e.message, "mal"));
     $("atajos").append(b);
   };
+  boton("✎ Texto", () => abrirFormulario(buscarPlantilla("texto")));
   boton("▦ Plantillas", abrirGaleria);
   for (const [id, nombre] of Object.entries(ATAJOS)) boton(nombre, () => abrirFormulario(buscarPlantilla(id)));
 }
@@ -375,7 +376,7 @@ function pintarLote(items) {
   for (const it of items) {
     const t = document.createElement("div");
     t.className = "tarjeta";
-    t.append(bitsACanvas(it.bits, 3));
+    t.append(vistaEtiqueta(it));
     const pie = document.createElement("div");
     pie.className = "pie";
     const titulo = document.createElement("span");
@@ -415,13 +416,13 @@ function pintarLote(items) {
   bajar();
 }
 
-function pintarPlantilla(nombre, bits) {
+function pintarPlantilla(nombre, bits, svg) {
   const t = document.createElement("div");
   t.className = "tarjeta plantilla";
   const cab = document.createElement("div");
   cab.className = "titulo";
   cab.textContent = `Plantilla guardada: ${nombre} (ejemplo)`;
-  t.append(cab, bitsACanvas(bits, 3));
+  t.append(cab, vistaEtiqueta({ bits, svg }));
   const lote = document.createElement("div");
   lote.className = "lote";
   lote.append(t);
@@ -480,16 +481,16 @@ async function enviar() {
       },
       alEtiquetas: (lista) => {
         const fecha = (d) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "numeric" });
-        const items = lista.map((l) => ({ bits: l.bits, copias: l.copias, titulo: l.titulo,
+        const items = lista.map((l) => ({ bits: l.bits, svg: l.svg, copias: l.copias, titulo: l.titulo,
           pie: l.valores ? `${l.titulo} · cad. ${fecha(l.valores.caducidad)}` : l.titulo }));
         anotarTexto();
         anotar({ tipo: "lote", items });
         pintarLote(items);
       },
-      alPlantilla: ({ plantilla, bits }) => {
+      alPlantilla: ({ plantilla, bits, dibujo }) => {
         anotarTexto();
-        anotar({ tipo: "plantilla", nombre: plantilla.nombre, bits });
-        pintarPlantilla(plantilla.nombre, bits);
+        anotar({ tipo: "plantilla", nombre: plantilla.nombre, bits, svg: dibujo });
+        pintarPlantilla(plantilla.nombre, bits, dibujo);
       },
       alNuevoBloque: () => {
         anotarTexto();

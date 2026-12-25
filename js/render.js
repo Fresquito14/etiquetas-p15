@@ -1,9 +1,9 @@
-// Del SVG vectorial a los puntos de la impresora: se dibuja a 4x con las fuentes incrustadas,
-// se reduce a 264x96 y se umbraliza a blanco y negro puro (1 = negro).
+// Del SVG vectorial a los puntos de la impresora: se dibuja a 8x con las fuentes incrustadas,
+// se reduce a 264x96 (media de cada celda) y se umbraliza a blanco y negro puro (1 = negro).
 
 import { ETIQUETA, FUENTES } from "./config.js";
 
-const SS = 4;
+const SS = 8;
 const { ancho: W, alto: H } = ETIQUETA;
 
 // --------------------------------------------------------------------------- fuentes
@@ -15,9 +15,17 @@ let fuentesListas = null;
 export function prepararFuentes() {
   if (!fuentesListas) {
     fuentesListas = Promise.all(FUENTES.map(async (f) => {
-      const ff = new FontFace(f.familia, `url(${urlFuente(f.archivo)})`, { weight: f.peso });
-      await ff.load();
-      document.fonts.add(ff);
+      // Si una letra no se descarga se reintenta una vez; que falte no debe impedir usar la app.
+      for (let intento = 0; intento < 2; intento++) {
+        try {
+          const ff = new FontFace(f.familia, `url(${urlFuente(f.archivo)})`, { weight: f.peso });
+          await ff.load();
+          document.fonts.add(ff);
+          return;
+        } catch (e) {
+          console.warn(`Letra ${f.archivo}:`, e);
+        }
+      }
     }));
   }
   return fuentesListas;
@@ -57,39 +65,37 @@ function lienzoGrande() {
   const c = document.createElement("canvas");
   c.width = W * SS;
   c.height = H * SS;
-  const ctx = c.getContext("2d");
+  const ctx = c.getContext("2d", { willReadFrequently: true });
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, c.width, c.height);
   return [c, ctx];
 }
 
 function aBits(grande, umbral = ETIQUETA.umbral) {
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const ctx = c.getContext("2d", { willReadFrequently: true });
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(grande, 0, 0, W, H);
-  const px = ctx.getImageData(0, 0, W, H).data;
-  const bits = new Uint8Array(W * H);
-  for (let i = 0; i < bits.length; i++) {
-    const gris = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
-    bits[i] = gris < umbral ? 1 : 0;
+  // Media exacta de los SS x SS puntos de cada celda: igual en todos los móviles.
+  const ancho = W * SS;
+  const px = grande.getContext("2d").getImageData(0, 0, ancho, H * SS).data;
+  const suma = new Float32Array(W * H);
+  for (let y = 0, i = 0; y < H * SS; y++) {
+    const fila = Math.floor(y / SS) * W;
+    for (let x = 0; x < ancho; x++, i += 4) {
+      suma[fila + Math.floor(x / SS)] += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    }
   }
-  return bits;
+  const corte = umbral * SS * SS;
+  return Uint8Array.from(suma, (v) => (v < corte ? 1 : 0));
 }
 
-/** Dibuja un SVG (texto o elemento raíz) y devuelve {bits}. */
-export async function renderSVG(svg) {
+/** Dibuja un SVG en un canvas de W*SS x H*SS, con sus fuentes incrustadas. */
+async function dibujar(svg) {
   const raiz = typeof svg === "string" ? analizarSVG(svg) : svg;
   raiz.setAttribute("width", W * SS);
   raiz.setAttribute("height", H * SS);
-  const texto = new XMLSerializer().serializeToString(raiz);
+  const limpio = new XMLSerializer().serializeToString(raiz);
   // Incrusta las fuentes que se usan (un SVG dentro de <img> no carga nada de fuera).
   const reglas = [];
   for (const f of FUENTES) {
-    if (texto.includes(f.familia)) {
+    if (limpio.includes(f.familia)) {
       reglas.push(`@font-face{font-family:"${f.familia}";font-weight:${f.peso};` +
         `src:url(data:font/ttf;base64,${await fuenteBase64(f.archivo)}) format("truetype");}`);
     }
@@ -107,12 +113,18 @@ export async function renderSVG(svg) {
     await img.decode();
     const [c, ctx] = lienzoGrande();
     ctx.drawImage(img, 0, 0, W * SS, H * SS);
-    return { bits: aBits(c) };
+    return { lienzo: c, svg: limpio };
   } catch {
     throw new Error("El navegador no pudo dibujar el SVG (¿atributos o elementos no válidos?).");
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Convierte un SVG en {bits (lo que se imprime), svg (el dibujo vectorial, para enseñarlo)}. */
+export async function renderSVG(svg) {
+  const d = await dibujar(svg);
+  return { bits: aBits(d.lienzo), svg: d.svg };
 }
 
 // --------------------------------------------------------------------------- patrón de prueba
@@ -154,6 +166,36 @@ export function bitsACanvas(bits, escala = 1) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(base, 0, 0, c.width, c.height);
   return c;
+}
+
+/**
+ * Vista de una etiqueta para la pantalla: el diseño vectorial nítido y, al tocar el botón, los puntos
+ * que imprime el cabezal. Lo guardado antes de tener el vector solo enseña los puntos.
+ */
+export function vistaEtiqueta({ bits, svg }, { boton = true } = {}) {
+  const caja = document.createElement("div");
+  caja.className = "vista";
+  const puntos = bitsACanvas(bits, 4);
+  puntos.className = "puntos";
+  caja.append(puntos);
+  if (!svg) return caja;
+  dibujar(svg).then(({ lienzo }) => {
+    lienzo.className = "diseno";
+    puntos.hidden = true;
+    caja.prepend(lienzo);
+    if (!boton) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ver-puntos";
+    b.textContent = "Ver puntos de impresión";
+    b.onclick = () => {
+      puntos.hidden = !puntos.hidden;
+      lienzo.hidden = !puntos.hidden;
+      b.textContent = puntos.hidden ? "Ver puntos de impresión" : "Ver diseño";
+    };
+    caja.append(b);
+  }).catch(() => {}); // quedan los puntos
+  return caja;
 }
 
 export function bitsAPngBase64(bits, escala = 2) {

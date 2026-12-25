@@ -9,14 +9,17 @@
 //     a su medida (pon fill="#fff" al texto).
 //   data-fuente="titulo": el texto cambia de letra con el estilo elegido; data-mayus="1": en mayúsculas.
 //   <g data-icono="nombre|{{campo}}" data-caja="x y ancho alto" data-color="#000" data-fondo="#fff"/>
+//   data-tinta="1": centra por lo que ocupa la letra de verdad (tildes y rabos incluidos).
+//   Un campo con SALTO dentro se reparte exactamente en esas líneas.
 //   data-si="a b|c": solo se dibuja si están a Y (b O c); data-si-no="a b": solo si faltan todos.
 
-import { ESTILOS } from "./config.js";
+import { ESTILOS, ETIQUETA, LETRAS_ENLAZADAS } from "./config.js";
 import { completar, diaSemana, fechaCorta, fechaLarga } from "./caducidad.js";
 import { analizarSVG, renderSVG } from "./render.js";
 import { PLANTILLAS_BASE } from "./plantillas_base.js";
 
 const NS = "http://www.w3.org/2000/svg";
+export const SALTO = "\uE000"; // salto de línea puesto por el usuario
 
 // --------------------------------------------------------------------------- iconos
 
@@ -139,7 +142,8 @@ function medir(f, tam, texto) {
   lienzo.font = `${f.peso} ${tam}px "${f.familia}"`;
   lienzo.letterSpacing = `${f.espacio}px`;
   const m = lienzo.measureText(texto);
-  return { ancho: m.width - (texto.length ? f.espacio : 0), bajo: m.actualBoundingBoxDescent };
+  return { ancho: m.width - (texto.length ? f.espacio : 0), bajo: m.actualBoundingBoxDescent, sobre: m.actualBoundingBoxAscent,
+    vuelo: Math.max(0, m.actualBoundingBoxRight - m.width, m.actualBoundingBoxLeft) }; // lo que asoma una letra inclinada
 }
 
 function altoMayus(f, tam) {
@@ -173,6 +177,62 @@ function partir(f, tam, palabras, anchoMax, n) {
   return mejor;
 }
 
+// Ajuste a la rejilla: con 8 puntos/mm, un palo de letra que cae entre dos columnas sale más gordo o
+// más flaco que su vecino. Se mueve cada letra menos de medio punto hasta donde mejor encaja.
+const SG = 4; // submuestreo para medir
+const PASOS = [0, -0.125, 0.125, -0.25, 0.25, -0.375, 0.375, 0.5];
+const lienzoGlifo = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+const desajustes = new Map();
+
+/** Cuánto cambia la letra al pasarla a puntos si empieza en la fracción `fase` de un punto. */
+function desajuste(f, tam, letra, fase) {
+  const clave = `${f.peso}|${f.familia}|${tam}|${letra}|${fase}`;
+  if (desajustes.has(clave)) return desajustes.get(clave);
+  const c = lienzoGlifo.canvas;
+  const w = Math.ceil(tam * 1.6) + 4;
+  const h = Math.ceil(tam * 1.7) + 4;
+  c.width = w * SG; // cambiar el tamaño también lo limpia
+  c.height = h * SG;
+  lienzoGlifo.setTransform(SG, 0, 0, SG, 0, 0);
+  lienzoGlifo.font = `${f.peso} ${tam}px "${f.familia}"`;
+  lienzoGlifo.fillText(letra, 2 + fase, Math.ceil(tam * 1.2) + 2);
+  const px = lienzoGlifo.getImageData(0, 0, c.width, c.height).data;
+  const suma = new Float32Array(w * h);
+  for (let y = 0, i = 3; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++, i += 4) suma[Math.floor(y / SG) * w + Math.floor(x / SG)] += px[i];
+  }
+  const corte = 1 - ETIQUETA.umbral / 255;
+  let total = 0;
+  for (const s of suma) {
+    const v = s / (255 * SG * SG);
+    total += v > corte ? 1 - v : v;
+  }
+  if (desajustes.size > 6000) desajustes.clear();
+  desajustes.set(clave, total);
+  return total;
+}
+
+/** Posición x de cada letra de la línea, encajada en la rejilla. */
+function encajar(f, tam, linea, inicio) {
+  return [...linea].map((letra, i) => {
+    // Descontando lo que mide la letra se conserva el kerning con la anterior.
+    const ideal = inicio + (i ? medir(f, tam, linea.slice(0, i + 1)).ancho - medir(f, tam, letra).ancho : 0);
+    if (letra === " ") return ideal;
+    let mejor = ideal;
+    let menor = Infinity;
+    for (const p of PASOS) {
+      const x = Math.round((ideal + p) * 8) / 8;
+      const e = desajuste(f, tam, letra, x - Math.floor(x)) + Math.abs(p) * tam * 0.06;
+      if (e < menor) {
+        menor = e;
+        mejor = x;
+      }
+    }
+    return mejor;
+  });
+}
+const seEncaja = (f, linea) => !LETRAS_ENLAZADAS.has(f.familia) && /^[\u0020-\u024F\u2010-\u20AC]*$/.test(linea);
+
 function recortar(f, tam, texto, anchoMax) {
   if (medir(f, tam, texto).ancho <= anchoMax) return texto;
   while (texto && medir(f, tam, texto + "…").ancho > anchoMax) texto = texto.slice(0, -1);
@@ -191,17 +251,29 @@ function ajustar(el, texto) {
   const f = fuenteDe(el);
   const anchoCaja = x1 - x0 - 2 * relleno;
   const altoCaja = y1 - y0;
+  const tinta = el.hasAttribute("data-tinta");
+  const fijas = texto.includes(SALTO) ? texto.split(SALTO).map((l) => l.trim()).filter(Boolean) : null;
   const palabras = texto.split(/\s+/).filter(Boolean);
+  const cabe = (t, n) => {
+    const ancho = tinta ? anchoCaja - 2 * Math.max(0, ...palabras.map((p) => medir(f, t, p).vuelo)) : anchoCaja;
+    return fijas ? (fijas.every((l) => medir(f, t, l).ancho <= ancho) ? fijas : null) : partir(f, t, palabras, ancho, n);
+  };
+  const arriba = (t, l) => (tinta ? Math.max(altoMayus(f, t), medir(f, t, l).sobre) : altoMayus(f, t));
+  // Separación entre líneas: nunca menos de lo que piden los rabos de una y las tildes de la siguiente.
+  const paso = (t, l) => {
+    const choque = Math.max(0, ...l.slice(1).map((s, i) => medir(f, t, l[i]).bajo + medir(f, t, s).sobre)) + Math.max(2, t * 0.04);
+    return Math.max(tinta ? altoMayus(f, t) * 1.2 : t * inter, l.length > 1 ? choque : 0);
+  };
+  const altura = (t, l) => arriba(t, l[0]) + (l.length - 1) * paso(t, l) + medir(f, t, l[l.length - 1]).bajo * (tinta ? 1 : 0.6);
 
   let lineas = null;
   let tam = tMax;
   let alto = 0;
   for (tam = tMax; tam >= tMin; tam -= 0.5) {
-    const cap = altoMayus(f, tam);
-    for (let n = 1; n <= maxLineas && !lineas; n++) {
-      const l = partir(f, tam, palabras, anchoCaja, n);
+    for (let n = fijas ? fijas.length : 1; n <= (fijas ? fijas.length : maxLineas) && !lineas; n++) {
+      const l = cabe(tam, n);
       if (!l) continue;
-      const a = cap + (n - 1) * tam * inter + medir(f, tam, l[n - 1]).bajo * 0.6;
+      const a = altura(tam, l);
       if (a <= altoCaja) {
         lineas = l;
         alto = a;
@@ -211,11 +283,14 @@ function ajustar(el, texto) {
   }
   if (!lineas) {
     tam = tMin;
-    lineas = [recortar(f, tam, texto, anchoCaja)];
+    lineas = [recortar(f, tam, texto.replaceAll(SALTO, " "), anchoCaja)];
     alto = altoMayus(f, tam);
   }
-
-  const cap = altoMayus(f, tam);
+  // Mayúsculas de un número entero de puntos: el borde de arriba y el de abajo salen limpios.
+  if (altoMayus(f, tam) > 5) tam = Math.floor((tam * Math.floor(altoMayus(f, tam) + 0.05) * 100) / altoMayus(f, tam)) / 100;
+  const cap = arriba(tam, lineas[0]);
+  const salto = paso(tam, lineas);
+  if (lineas.length > 1) alto = altura(tam, lineas);
   const anchos = lineas.map((l) => medir(f, tam, l).ancho);
   const anchoTexto = Math.max(...anchos);
   let x;
@@ -235,23 +310,26 @@ function ajustar(el, texto) {
     px0 = x - anchoTexto / 2 - relleno;
   }
   const primera = y0 + (altoCaja - alto) / 2 + cap;
+  const encaja = lineas.every((l) => seEncaja(f, l));
 
   el.setAttribute("font-size", tam);
-  el.setAttribute("text-anchor", ancla);
+  el.setAttribute("text-anchor", encaja ? "start" : ancla);
+  if (encaja) el.removeAttribute("letter-spacing"); // ya va en la posición de cada letra
   el.textContent = "";
   lineas.forEach((l, i) => {
     const ts = el.ownerDocument.createElementNS(NS, "tspan");
-    ts.setAttribute("x", x);
-    ts.setAttribute("y", (primera + i * tam * inter).toFixed(2));
+    const inicio = ancla === "start" ? x : ancla === "end" ? x - anchos[i] : x - anchos[i] / 2;
+    ts.setAttribute("x", encaja ? encajar(f, tam, l, inicio).map((v) => +v.toFixed(3)).join(" ") : x);
+    ts.setAttribute("y", Math.round(primera + i * salto));
     ts.textContent = l;
     el.append(ts);
   });
 
   if (pastilla) {
     const r = el.ownerDocument.createElementNS(NS, "rect");
-    r.setAttribute("x", px0);
+    r.setAttribute("x", Math.floor(px0));
     r.setAttribute("y", y0);
-    r.setAttribute("width", anchoTexto + 2 * relleno);
+    r.setAttribute("width", Math.ceil(px0 + anchoTexto + 2 * relleno) - Math.floor(px0));
     r.setAttribute("height", altoCaja);
     r.setAttribute("rx", el.getAttribute("data-pastilla") || "6");
     r.setAttribute("fill", el.getAttribute("data-fondo") || "#000");
@@ -297,7 +375,7 @@ export function rellenar(plantilla, campos = {}, { estilo, autor } = {}) {
   if (!hayValor(valores.icono)) valores.icono = deCategoria;
   if (!hayValor(valores.icono) && plantilla.icono) valores.icono = plantilla.icono;
 
-  const raiz = analizarSVG(plantilla.svg);
+  const raiz = analizarSVG(plantilla.generar ? plantilla.generar(valores) : plantilla.svg);
   const est = estilo && ESTILOS[estilo];
 
   for (const el of [...raiz.querySelectorAll("[data-si], [data-si-no]")]) {
@@ -330,8 +408,8 @@ export function rellenar(plantilla, campos = {}, { estilo, autor } = {}) {
 
 export async function renderPlantilla(plantilla, campos, opciones) {
   const { raiz, valores } = rellenar(plantilla, campos, opciones);
-  const { bits } = await renderSVG(raiz);
-  return { bits, valores };
+  const { bits, svg } = await renderSVG(raiz);
+  return { bits, svg, valores };
 }
 
 // --------------------------------------------------------------------------- catálogo

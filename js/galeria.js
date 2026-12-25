@@ -2,7 +2,8 @@
 
 import { catalogo, renderPlantilla, buscarIcono } from "./plantillas.js";
 import { tabla, hoyISO, deISO } from "./caducidad.js";
-import { bitsACanvas } from "./render.js";
+import { vistaEtiqueta } from "./render.js";
+import { ESTILOS } from "./config.js";
 import { elegirIcono } from "./selector_iconos.js";
 import { urlIcono } from "./iconos_red.js";
 
@@ -10,6 +11,7 @@ const $ = (id) => document.getElementById(id);
 let opciones = { autor: () => "", imprimir: async () => {} };
 let actual = null; // plantilla abierta
 let campos = {};
+let estilo = ""; // letra elegida; vacío = la del formato
 let vista = null; // {bits, titulo} de lo que se está viendo
 let turno = 0;
 
@@ -34,8 +36,7 @@ async function pintarLista() {
     $("gal-lista").append(b);
     try {
       const ejemplo = Object.fromEntries(Object.entries(p.ejemplo || {}).map(([k, v]) => [k, String(v)]));
-      const { bits } = await renderPlantilla(p, ejemplo, {});
-      b.prepend(bitsACanvas(bits, 2));
+      b.prepend(vistaEtiqueta(await renderPlantilla(p, ejemplo, {}), { boton: false }));
     } catch { /* sin miniatura, pero se puede abrir */ }
   }
 }
@@ -54,11 +55,11 @@ function controlDe(c) {
         img.alt = "";
         b.append(img, ic.nombre || campos.icono.replaceAll("_", " "));
       } else {
-        b.append("Automático · tocar para elegir");
+        b.append(c.sinAutomatico ? "Sin icono · tocar para elegir" : "Automático · tocar para elegir");
       }
     };
     b.onclick = async () => {
-      const clave = await elegirIcono({ grupos: actual.iconosDe || [] });
+      const clave = await elegirIcono({ grupos: actual.iconosDe || [], sinIcono: !!c.sinAutomatico });
       if (clave !== null) campos.icono = clave;
       if (campos.icono && !buscarIcono(campos.icono)) campos.icono = ""; // borrado desde el selector
       pintar();
@@ -67,8 +68,18 @@ function controlDe(c) {
     pintar();
     return b;
   }
+  if (c.opciones) {
+    return segmentos(c.opciones, campos[c.nombre] || c.inicial || Object.keys(c.opciones)[0], (v) => {
+      campos[c.nombre] = v;
+      previa();
+    });
+  }
   let el;
-  if (c.nombre === "categoria" && actual.comida) {
+  if (c.tipo === "parrafo") {
+    el = document.createElement("textarea");
+    el.rows = 2;
+    el.placeholder = "Escribe aquí. Intro para otra línea.";
+  } else if (c.nombre === "categoria" && actual.comida) {
     el = document.createElement("select");
     el.append(new Option("Automático (cocinado)", ""));
     for (const [k, v] of Object.entries(tabla().categorias)) el.append(new Option(`${mayuscula(k)} · ${v.dias} días`, k));
@@ -88,20 +99,65 @@ function controlDe(c) {
   return el;
 }
 
+/** Botones de elección única. */
+function segmentos(opciones, elegida, alElegir) {
+  const caja = document.createElement("div");
+  caja.className = "segmentos";
+  for (const [valor, texto] of Object.entries(opciones)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = texto;
+    b.setAttribute("aria-pressed", valor === elegida);
+    b.onclick = () => {
+      for (const otro of caja.children) otro.setAttribute("aria-pressed", otro === b);
+      alElegir(valor);
+    };
+    caja.append(b);
+  }
+  return caja;
+}
+
+/** Letras a elegir, cada una escrita con la suya. */
+function selectorLetra(p) {
+  const nombres = Object.fromEntries(Object.keys(ESTILOS).map((k) => [k, mayuscula(k)]));
+  const caja = segmentos(p.id === "texto" ? nombres : { "": "La del formato", ...nombres }, estilo, (v) => {
+    estilo = v;
+    previa();
+  });
+  caja.classList.add("letras");
+  for (const b of caja.children) {
+    const e = Object.values(ESTILOS)[[...caja.children].indexOf(b) - (p.id === "texto" ? 0 : 1)];
+    if (!e) continue;
+    b.style.fontFamily = `"${e.familia}"`;
+    b.style.fontWeight = e.peso;
+    if (e.mayus) b.style.textTransform = "uppercase";
+  }
+  return caja;
+}
+
+function grupo(titulo, control) {
+  // Un <label> con varios botones dentro pulsaría el primero al tocar el título.
+  const l = document.createElement(control.className.includes("segmentos") ? "div" : "label");
+  l.className = "campo";
+  l.append(titulo, control);
+  return l;
+}
+
 /** Abre directamente el formulario de una plantilla. */
 export function abrirFormulario(p) {
   actual = p;
   campos = p.comida ? { elaboracion: hoyISO() } : {};
+  estilo = p.id === "texto" ? "cocina" : "";
   $("gal-titulo").textContent = p.nombre;
   $("gal-lista").hidden = true;
   $("gal-form").hidden = false;
   $("gal-volver").hidden = false;
-  $("gal-campos").replaceChildren(...p.campos.map((c) => {
-    const l = document.createElement("label");
-    l.textContent = etiquetaDe(c) + (c.obligatorio ? "" : c.nombre === "icono" ? "" : " (opcional)");
-    l.append(controlDe(c));
-    return l;
-  }));
+  const controles = p.campos.map((c) =>
+    grupo(etiquetaDe(c) + (c.obligatorio || c.opciones || c.nombre === "icono" ? "" : " (opcional)"), controlDe(c)));
+  if (p.id === "texto" || p.svg.includes('data-fuente="titulo"')) {
+    controles.splice(p.id === "texto" ? 1 : controles.length, 0, grupo("Letra", selectorLetra(p)));
+  }
+  $("gal-campos").replaceChildren(...controles);
   $("gal-copias").textContent = "1";
   if (!$("galeria").open) $("galeria").showModal();
   $("galeria").scrollTop = 0;
@@ -133,9 +189,9 @@ async function previa() {
     const usados = falta ? { ...Object.fromEntries(Object.entries(p.ejemplo || {}).map(([k, v]) => [k, String(v)])), ...datos } : datos;
     if (usados.elaboracion && p.comida && !deISO(usados.elaboracion)) return;
     if (usados.dias) usados.dias = parseInt(usados.dias, 10);
-    const { bits } = await renderPlantilla(p, usados, { autor: opciones.autor() });
+    const { bits, svg } = await renderPlantilla(p, usados, { autor: opciones.autor(), estilo });
     if (mio !== turno) return;
-    $("gal-previa").replaceChildren(bitsACanvas(bits, 3));
+    $("gal-previa").replaceChildren(vistaEtiqueta({ bits, svg }));
     $("gal-previa").classList.toggle("ejemplo", falta);
     if (falta) return;
     vista = { bits, titulo: datos[obligatorio?.nombre] || p.nombre };

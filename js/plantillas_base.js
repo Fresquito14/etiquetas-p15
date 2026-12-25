@@ -15,6 +15,42 @@ const CAMPOS_COMIDA = [
   { nombre: "notas", desc: "texto corto opcional (alérgenos, lote…)" },
 ];
 
+// Texto libre: el usuario escribe y elige; el SVG se monta según las opciones.
+const TAMANOS = { auto: "10-88", grande: "10-52", mediano: "10-34", pequeno: "10-22" };
+function svgTexto({ texto = "", alinear = "centro", tamano = "auto", marco = "no", icono = "", lado = "izquierda" }) {
+  const lineas = String(texto).split(/[\n\uE000]/).map((l) => l.trim()).filter(Boolean).join("\uE000")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replaceAll("{{", "{ {");
+  const negro = marco === "negro";
+  const borde = marco === "marco";
+  const [tinta, fondo] = negro ? ["#fff", "#000"] : ["#000", "#fff"];
+  const m = negro || borde ? 9 : 3;
+  const L = icono ? 74 : 0;
+  const x0 = m + (icono && lado !== "derecha" ? L + 7 : 0);
+  const x1 = 264 - m - (icono && lado === "derecha" ? L + 7 : 0);
+  return S(`
+    ${negro ? '<rect width="264" height="96" rx="12"/>' : ""}
+    ${borde ? '<rect x="1.5" y="1.5" width="261" height="93" rx="13" fill="none" stroke="#000" stroke-width="3"/>' : ""}
+    ${icono ? `<g data-icono="{{icono}}" data-caja="${lado === "derecha" ? 264 - m - L : m} 11 ${L} ${L}" data-color="${tinta}" data-fondo="${fondo}"/>` : ""}
+    <text data-caja="${x0} ${m} ${x1} ${96 - m}" data-tinta="1" data-lineas="3" data-tam="${TAMANOS[tamano] || TAMANOS.auto}" data-alinear="${["izquierda", "derecha"].includes(alinear) ? alinear : "centro"}" fill="${tinta}" ${TITULO}>${lineas}</text>`);
+}
+const TEXTO = {
+  id: "texto",
+  nombre: "Texto libre",
+  palabras: "pon tal cual, solo texto, que ponga",
+  uso: "Un texto tal cual, en las líneas que diga el usuario (sepáralas con \\n), con letra, tamaño y marco a elegir.",
+  campos: [
+    { nombre: "texto", etiqueta: "Texto", desc: "el texto; \\n separa líneas", obligatorio: true, tipo: "parrafo" },
+    { nombre: "tamano", etiqueta: "Tamaño", desc: "auto (el mayor que quepa), grande, mediano o pequeno", opciones: { auto: "Máximo", grande: "Grande", mediano: "Mediano", pequeno: "Pequeño" } },
+    { nombre: "alinear", etiqueta: "Alineación", desc: "izquierda, centro o derecha", inicial: "centro", opciones: { izquierda: "Izquierda", centro: "Centro", derecha: "Derecha" } },
+    { nombre: "marco", etiqueta: "Fondo", desc: "no, marco o negro (letra blanca sobre negro)", opciones: { no: "Liso", marco: "Con marco", negro: "Negro" } },
+    { nombre: "icono", desc: "icono opcional", sinAutomatico: true },
+    { nombre: "lado", etiqueta: "Lado del icono", desc: "izquierda o derecha", opciones: { izquierda: "Izquierda", derecha: "Derecha" } },
+  ],
+  ejemplo: { texto: "Escribe\nlo que quieras" },
+  svg: "",
+  generar: svgTexto,
+};
+
 // Las tres de regalo comparten estructura: solo cambian el icono por defecto y la letra del nombre.
 const regalo = (id, nombre, palabras, uso, icono, letra, ejemplo) => ({
   id, nombre, palabras, uso, icono,
@@ -48,6 +84,7 @@ const REGALOS = [
 ];
 
 export const PLANTILLAS_BASE = [
+  TEXTO,
   {
     id: "tupper",
     nombre: "Tupper con icono",

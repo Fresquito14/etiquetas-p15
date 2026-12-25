@@ -1,7 +1,7 @@
 // Ventana para elegir icono: los de la app, los propios, internet o una imagen del móvil.
 
 import { iconos, guardarIcono, borrarIcono } from "./plantillas.js";
-import { bitsACanvas } from "./render.js";
+import { vistaEtiqueta } from "./render.js";
 import { buscarEnRed, abrirImagen, imagenAIcono, muestraIcono, urlIcono, COLECCIONES } from "./iconos_red.js";
 
 const $ = (id) => document.getElementById(id);
@@ -106,8 +106,8 @@ async function revisar(ic, clave = "", nombre = "") {
   const col = COLECCIONES[(ic.origen || "").split(":")[0]];
   $("ic-origen").textContent = col ? `${col.nombre}, licencia ${col.licencia}` : "";
   try {
-    const { bits } = await muestraIcono(ic);
-    if (candidato?.ic === ic) $("ic-muestra").replaceChildren(bitsACanvas(bits, 3));
+    const muestra = await muestraIcono(ic);
+    if (candidato?.ic === ic) $("ic-muestra").replaceChildren(vistaEtiqueta(muestra));
   } catch (e) {
     $("ic-muestra").textContent = e.message;
   }
@@ -138,10 +138,10 @@ function terminar(clave) {
 }
 
 /** Abre la ventana. Devuelve la clave elegida, "" para automático o null si se cierra. */
-export function elegirIcono({ grupos = [], automatico = true } = {}) {
+export function elegirIcono({ grupos = [], sinIcono = false } = {}) {
   primero = grupos;
   $("ic-buscar").value = "";
-  $("ic-auto").hidden = !automatico;
+  $("ic-auto").textContent = sinIcono ? "Sin icono" : "Automático";
   explorar();
   pintarLocales();
   $("selector-iconos").showModal();

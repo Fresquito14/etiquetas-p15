@@ -125,7 +125,7 @@ blanco sobre negro).
 faltan todos. Úsalo para variantes (por ejemplo, el nombre ocupa toda la altura si no hay detalle).
 - Todos los atributos llevan valor (XML válido): data-mayus="1", nunca data-mayus a secas.
 Ejemplo (la plantilla "tupper"):
-${PLANTILLAS_BASE[0].svg}`;
+${PLANTILLAS_BASE.find((p) => p.id === "tupper").svg}`;
 
 function promptSistema() {
   const t = tabla();
@@ -193,7 +193,8 @@ En "svg" va un SVG completo con viewBox="0 0 264 96" (también admite data-icono
 - Solo negro (#000) y blanco (#fff): nada de grises, degradados, opacidad, filtros ni imágenes.
 - Fuentes (font-family exacto): 'Barlow Condensed' (600/700), 'Barlow Semi Condensed' (600/700), \
 'Oswald' (200–700), 'Bebas Neue' (solo mayúsculas), 'Fredoka' (300–700, redondeada), 'Anton', \
-'Pacifico', 'Lobster', 'Mountains of Christmas' (700). No hay más, y los emojis no se ven.
+'Pacifico', 'Lobster', 'Mountains of Christmas' (700), 'Alfa Slab One', 'Bangers', 'Bungee', \
+'Permanent Marker', 'Kaushan Script', 'Courier Prime' (700), 'Creepster', 'Barlow' (600). No hay más, y los emojis no se ven.
 - Legibilidad (8 puntos/mm): texto principal de 28 px o más, ninguno de menos de 12 px, trazos y \
 huecos de 2 px o más, margen de 2 px.
 - Texto encima de un dibujo: halo blanco (stroke="#fff" stroke-width="3" paint-order="stroke"). Con \
@@ -250,8 +251,8 @@ async function procesarEtiquetas(input, autor) {
       if (e.plantilla === "libre") {
         if (typeof e.svg !== "string" || !e.svg.includes("<svg")) throw new Error("falta 'svg'.");
         for (const [, n] of e.svg.matchAll(/data-icono="([^"{]+)"/g)) await comprobarIcono(n);
-        const { bits } = await renderPlantilla({ ...PLANTILLA_LIBRE, svg: e.svg }, campos, { autor });
-        res.push({ copias, bits, titulo: e.titulo || "Diseño libre", plantilla: "libre" });
+        const { bits, svg } = await renderPlantilla({ ...PLANTILLA_LIBRE, svg: e.svg }, campos, { autor });
+        res.push({ copias, bits, svg, titulo: e.titulo || "Diseño libre", plantilla: "libre" });
         continue;
       }
       const p = buscarPlantilla(e.plantilla);
@@ -262,8 +263,8 @@ async function procesarEtiquetas(input, autor) {
         throw new Error("fecha no válida (usa YYYY-MM-DD).");
       }
       if (campos.icono) await comprobarIcono(campos.icono);
-      const { bits, valores } = await renderPlantilla(p, campos, { estilo: e.estilo, autor });
-      res.push({ copias, bits, titulo: tituloDe(campos, p), plantilla: p.id, valores: usaCaducidad(p) ? valores : null });
+      const { bits, svg, valores } = await renderPlantilla(p, campos, { estilo: e.estilo, autor });
+      res.push({ copias, bits, svg, titulo: tituloDe(campos, p), plantilla: p.id, valores: usaCaducidad(p) ? valores : null });
     } catch (err) {
       errores.push(`Etiqueta ${i + 1}: ${err.message}`);
     }
@@ -290,9 +291,9 @@ async function procesarPlantilla(input, autor) {
   if (plantilla.icono) await comprobarIcono(plantilla.icono);
   if (plantilla.ejemplo.icono) await comprobarIcono(String(plantilla.ejemplo.icono));
   const valoresEjemplo = Object.fromEntries(Object.entries(plantilla.ejemplo).map(([k, v]) => [k, String(v)]));
-  const { bits } = await renderPlantilla(plantilla, valoresEjemplo, { autor });
+  const { bits, svg: dibujo } = await renderPlantilla(plantilla, valoresEjemplo, { autor });
   guardarPropia(plantilla);
-  return { plantilla, bits };
+  return { plantilla, bits, dibujo };
 }
 
 function resultadoEtiquetas(id, lista) {

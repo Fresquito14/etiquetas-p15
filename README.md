@@ -19,11 +19,13 @@ A web app for your phone. You ask Claude for kitchen labels in conversation (by 
 - Nothing is printed until you tap **Print**.
 
 ## Templates, icons and fonts
-- **Fixed formats** in `js/plantillas_base.js`: food container (with icon / with expiry weekday), frozen, pantry jar, shoe box, gift (general, Christmas, birthday), hanger, name label and generic. The same request always gives the same layout and lettering; only the text changes. They are SVGs with slots; the syntax is explained at the top of `js/plantillas.js`.
+- **Fixed formats** in `js/plantillas_base.js`: food container (with icon / with expiry weekday), frozen, pantry jar, shoe box, gift (general, Christmas, birthday), hanger, name label, generic and free text. The same request always gives the same layout and lettering; only the text changes. They are SVGs with slots; the syntax is explained at the top of `js/plantillas.js`.
+- **✎ Text** opens a free text editor: type any text (up to several lines), pick one of 16 letterings, size, alignment, frame or black background, and an icon. The other forms can change lettering too.
+- The preview shows the vector design; "Ver puntos de impresión" shows the exact dots. The P15 print head is 203 dpi (96 dots across 12 mm), whichever app is used.
 - The buttons above the text box open a form for each format. They need no API key and cost nothing.
 - Ask Claude for a new template ("make one for spice jars") and it is saved on the phone (you can delete it in ⚙).
 - The icon is picked from the text ("hake fillets" gets a fish) unless you choose one. You can also search free icon collections through [Iconify](https://iconify.design) or import your own SVG or picture; both are saved on the phone. Search words are translated to English with Haiku if there is an API key.
-- Built-in icons are in `data/iconos.json`: [Phosphor Icons](https://phosphoricons.com) (MIT), [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0), [Font Awesome Free](https://fontawesome.com) (CC BY 4.0), [Game-icons.net](https://game-icons.net) by Delapouite, Lorc and contributors (CC BY 3.0), and our own chicken, cow, pig and fish. Icons from other sets carry their source in the `origen` field; they are recoloured only.
+- Built-in icons are in `data/iconos.json`: [Phosphor Icons](https://phosphoricons.com) (MIT), [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0), [Font Awesome Free](https://fontawesome.com) (CC BY 4.0), [Game-icons.net](https://game-icons.net) by Delapouite, Lorc and contributors (CC BY 3.0). Icons from other sets carry their source in the `origen` field; they are recoloured only.
 
 ## Conversations
 Conversations are saved in the phone's browser (IndexedDB), with their labels and photos, so you can continue or reprint them later (🕘). You can turn this off in ⚙.
@@ -37,6 +39,6 @@ Everything runs in the browser:
 - `js/galeria.js`, `js/selector_iconos.js`, `js/iconos_red.js`: template forms, icon picker, icon search and import.
 - `js/historial.js`: saved conversations.
 
-The printing protocol comes from the reverse engineering by [tomLadder/thermoprint](https://github.com/tomLadder/thermoprint) and [eigger/hass-marklife](https://github.com/eigger/hass-marklife) (MIT). Fonts: Barlow, Oswald, Bebas Neue, Fredoka, Anton, Pacifico and Lobster (SIL OFL), and Mountains of Christmas (Apache 2.0).
+The printing protocol comes from the reverse engineering by [tomLadder/thermoprint](https://github.com/tomLadder/thermoprint) and [eigger/hass-marklife](https://github.com/eigger/hass-marklife) (MIT). Fonts: Barlow, Oswald, Bebas Neue, Fredoka, Anton, Pacifico, Lobster, Alfa Slab One, Bangers, Bungee, Kaushan Script, Courier Prime and Creepster (SIL OFL), and Mountains of Christmas and Permanent Marker (Apache 2.0).
 
 To change shelf lives, edit `caducidades.yaml` in the main project and run `scripts/exportar_web.py`. Then bump `VERSION` in `sw.js` and publish.

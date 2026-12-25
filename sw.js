@@ -1,6 +1,6 @@
 // Caché para que la app abra al instante y funcione sin cobertura (salvo hablar con Claude).
 // Sube VERSION cada vez que publiques cambios.
-const VERSION = "v4";
+const VERSION = "v5";
 const CACHE = `etiquetas-${VERSION}`;
 const ARCHIVOS = [
   "./", "index.html", "estilo.css", "manifest.webmanifest",
@@ -13,6 +13,9 @@ const ARCHIVOS = [
   "fonts/Barlow-SemiBold.ttf", "fonts/Oswald.ttf", "fonts/BebasNeue-Regular.ttf",
   "fonts/Fredoka.ttf", "fonts/Anton-Regular.ttf", "fonts/Pacifico-Regular.ttf",
   "fonts/Lobster-Regular.ttf", "fonts/MountainsofChristmas-Bold.ttf",
+  "fonts/AlfaSlabOne-Regular.ttf", "fonts/Bangers-Regular.ttf", "fonts/Bungee-Regular.ttf",
+  "fonts/PermanentMarker-Regular.ttf", "fonts/KaushanScript-Regular.ttf", "fonts/CourierPrime-Bold.ttf",
+  "fonts/Creepster-Regular.ttf",
 ];
 
 self.addEventListener("install", (ev) => {
@@ -28,6 +31,11 @@ self.addEventListener("activate", (ev) => {
 self.addEventListener("fetch", (ev) => {
   const url = new URL(ev.request.url);
   if (ev.request.method !== "GET" || url.hostname === "api.anthropic.com") return;
+  // Las letras y el SDK no cambian dentro de una versión: directos de la caché, para abrir antes.
+  if (url.origin === location.origin && /\/(fonts|vendor)\//.test(url.pathname)) {
+    ev.respondWith(caches.match(ev.request).then((r) => r || fetch(ev.request)));
+    return;
+  }
   // Archivos propios: primero la red (para coger cambios); sin conexión, la caché.
   if (url.origin === location.origin) {
     ev.respondWith(fetch(ev.request).then((r) => {

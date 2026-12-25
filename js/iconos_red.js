@@ -105,55 +105,124 @@ export async function abrirImagen(archivo) {
   }
 }
 
+/** Quita los puntos que se apartan menos de `tol` de la recta (Ramer-Douglas-Peucker). */
+function simplificar(pts, tol) {
+  const quedan = new Uint8Array(pts.length);
+  quedan[0] = quedan[pts.length - 1] = 1;
+  const pila = [[0, pts.length - 1]];
+  while (pila.length) {
+    const [i, j] = pila.pop();
+    const [ax, ay] = pts[i];
+    const dx = pts[j][0] - ax;
+    const dy = pts[j][1] - ay;
+    const largo = Math.hypot(dx, dy);
+    let peor = tol;
+    let k = 0;
+    for (let n = i + 1; n < j; n++) {
+      const px = pts[n][0] - ax;
+      const py = pts[n][1] - ay;
+      const d = largo ? Math.abs(px * dy - py * dx) / largo : Math.hypot(px, py);
+      if (d > peor) {
+        peor = d;
+        k = n;
+      }
+    }
+    if (k) {
+      quedan[k] = 1;
+      pila.push([i, k], [k, j]);
+    }
+  }
+  return pts.filter((_, i) => quedan[i]);
+}
+
 /**
- * Convierte cualquier imagen (o SVG) en una silueta de un color: se umbraliza, se recorta el
- * margen y se guarda como un trazado de rectángulos, que se puede pintar en negro o en blanco.
+ * Convierte cualquier imagen (o SVG) en una silueta vectorial de un color: sigue el contorno donde el
+ * gris cruza el umbral (marching squares, con interpolación) y lo guarda como trazado.
  */
 export function imagenAIcono(img, { umbral = 128, invertir = false } = {}) {
-  const LADO = 192;
+  const LADO = 320;
   const w0 = img.naturalWidth || LADO;
   const h0 = img.naturalHeight || LADO;
   const k = LADO / Math.max(w0, h0);
-  const W = Math.max(1, Math.round(w0 * k));
-  const H = Math.max(1, Math.round(h0 * k));
+  const w = Math.max(1, Math.round(w0 * k));
+  const h = Math.max(1, Math.round(h0 * k));
   const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
+  c.width = w;
+  c.height = h;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, w, h);
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, 0, 0, W, H);
-  const px = ctx.getImageData(0, 0, W, H).data;
-  const negro = (x, y) => {
-    const i = (y * W + x) * 4;
-    return (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2] < umbral) !== invertir;
+  ctx.drawImage(img, 0, 0, w, h);
+  const px = ctx.getImageData(0, 0, w, h).data;
+  // Tinta > 0 dentro de la silueta; un borde de papel alrededor cierra todos los contornos.
+  const W = w + 2;
+  const H = h + 2;
+  const v = new Float32Array(W * H).fill(-1);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const t = umbral - (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+      v[(y + 1) * W + x + 1] = (invertir ? -t : t) || -0.01;
+    }
+  }
+  // Cada cruce está en una arista de la rejilla (2*i: hacia la derecha, 2*i+1: hacia abajo) y une dos tramos.
+  const vecinos = new Map();
+  const unir = (a, b) => {
+    for (const [p, q] of [[a, b], [b, a]]) vecinos.has(p) ? vecinos.get(p).push(q) : vecinos.set(p, [q]);
   };
-  let [x0, y0, x1, y1] = [W, H, 0, 0];
-  const abiertos = new Map(); // tramo "x-ancho" -> fila en la que empezó
+  for (let y = 0; y < H - 1; y++) {
+    for (let x = 0; x < W - 1; x++) {
+      const i = y * W + x;
+      const [a, b, d, e] = [v[i] > 0, v[i + 1] > 0, v[i + W + 1] > 0, v[i + W] > 0];
+      const cruces = [];
+      if (a !== b) cruces.push(2 * i);
+      if (b !== d) cruces.push(2 * (i + 1) + 1);
+      if (d !== e) cruces.push(2 * (i + W));
+      if (e !== a) cruces.push(2 * i + 1);
+      for (let n = 0; n < cruces.length; n += 2) unir(cruces[n], cruces[n + 1]);
+    }
+  }
+  const punto = (arista) => {
+    const i = arista >> 1;
+    const j = arista & 1 ? i + W : i + 1;
+    const t = v[i] / (v[i] - v[j]);
+    const x = (i % W) - 0.5;
+    const y = Math.floor(i / W) - 0.5;
+    return arista & 1 ? [x, y + t] : [x + t, y];
+  };
   const trazos = [];
-  for (let y = 0; y <= H; y++) {
-    const fila = new Set();
-    for (let x = 0; y < H && x < W; x++) {
-      if (!negro(x, y)) continue;
-      const ini = x;
-      while (x < W && negro(x, y)) x++;
-      fila.add(`${ini} ${x - ini}`);
-      x0 = Math.min(x0, ini);
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  const vistos = new Set();
+  for (const inicio of vecinos.keys()) {
+    if (vistos.has(inicio)) continue;
+    const pts = [];
+    let actual = inicio;
+    while (actual !== undefined) {
+      vistos.add(actual);
+      pts.push(punto(actual));
+      actual = vecinos.get(actual).find((n) => !vistos.has(n));
+    }
+    let area = 0;
+    pts.forEach(([x, y], n) => {
+      const [xs, ys] = pts[(n + 1) % pts.length];
+      area += (x * ys - xs * y) / 2;
+    });
+    if (Math.abs(area) < 6) continue; // motas de polvo o de compresión
+    for (const [x, y] of pts) {
+      x0 = Math.min(x0, x);
       x1 = Math.max(x1, x);
       y0 = Math.min(y0, y);
-      y1 = y + 1;
+      y1 = Math.max(y1, y);
     }
-    for (const [t, desde] of abiertos) {
-      if (fila.has(t)) continue;
-      const [tx, tw] = t.split(" ");
-      trazos.push(`M${tx} ${desde}h${tw}v${y - desde}h-${tw}z`);
-      abiertos.delete(t);
-    }
-    for (const t of fila) if (!abiertos.has(t)) abiertos.set(t, y);
+    // Se parte en dos mitades porque el contorno es cerrado (sus extremos coinciden).
+    const mitad = pts.length >> 1;
+    const curva = [...simplificar(pts.slice(0, mitad + 1), 0.35), ...simplificar([...pts.slice(mitad), pts[0]], 0.35).slice(1, -1)];
+    trazos.push(`M${curva.map(([x, y]) => `${+x.toFixed(1)} ${+y.toFixed(1)}`).join("L")}z`);
   }
   if (!trazos.length) throw new Error("La imagen queda en blanco. Mueve el control de contraste.");
-  return { vb: `${x0} ${y0} ${x1 - x0} ${y1 - y0}`, svg: `<path fill="TINTA" d="${trazos.join("")}"/>`, origen: "importado" };
+  const n1 = (n) => +n.toFixed(1);
+  return { vb: `${n1(x0)} ${n1(y0)} ${n1(x1 - x0)} ${n1(y1 - y0)}`, svg: `<path fill="TINTA" fill-rule="evenodd" d="${trazos.join("")}"/>`, origen: "importado" };
 }
 
 // --------------------------------------------------------------------------- muestras
