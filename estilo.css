@@ -116,3 +116,44 @@ canvas, img { max-width: 100%; }
 #propias li { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--borde); }
 #propias button { border: 0; background: none; font-size: 18px; }
 .tarjeta.plantilla .titulo { font-size: 14px; color: var(--suave); margin-bottom: 8px; }
+
+dialog input, dialog select { color: var(--texto); }
+
+/* Atajos de plantillas, conversaciones, galería e iconos */
+#atajos { display: flex; gap: 8px; overflow-x: auto; padding: 0 2px 8px; scrollbar-width: none; }
+#atajos::-webkit-scrollbar { display: none; }
+#atajos button, #recientes button {
+  flex: none; height: 36px; padding: 0 14px; border-radius: 18px; font-size: 14px;
+  border: 1px solid var(--borde); background: var(--fondo);
+}
+#atajos button:first-child { border-color: var(--acento); color: var(--acento); }
+#recientes { display: flex; flex-direction: column; gap: 8px; }
+#recientes button { height: auto; min-height: 44px; border-radius: 12px; text-align: left; color: var(--texto); }
+
+dialog.grande { width: min(100vw, 560px); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: auto; border-radius: 0; border: 0; padding: 0 12px 16px; }
+.barra { position: sticky; top: 0; z-index: 1; padding: calc(env(safe-area-inset-top) + 6px) 0 6px; background: var(--panel); border: 0; }
+dialog .barra h2 { flex: 1; margin: 0; }
+#gal-lista { display: grid; gap: 12px; padding-top: 8px; }
+.modelo { display: grid; gap: 6px; padding: 10px; text-align: left; border: 1px solid var(--borde); border-radius: 14px; background: var(--fondo); }
+.modelo canvas, .papel canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #fff; image-rendering: pixelated; }
+.papel { margin: 8px 0; min-height: 60px; }
+.papel.ejemplo { opacity: .4; }
+#gal-form .pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+#gal-form .btn-imprimir { flex: 1; min-height: 46px; }
+button:disabled { opacity: .5; }
+.elige-icono { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 4px; padding: 6px 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); }
+.elige-icono img { width: 36px; height: 36px; padding: 3px; background: #fff; border-radius: 6px; }
+.marca { display: flex !important; align-items: center; gap: 10px; }
+.marca input { width: 20px; height: 20px; margin: 0; flex: none; }
+.boton { display: inline-flex !important; align-items: center; height: 40px; margin: 0 !important; padding: 0 14px; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto) !important; }
+#ic-explorar .fila { flex-wrap: wrap; justify-content: flex-start; margin-top: 10px; }
+#ic-lista h3 { margin: 16px 0 8px; font-size: 14px; color: var(--suave); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.ic { display: grid; justify-items: center; gap: 4px; padding: 6px 2px; border: 0; border-radius: 10px; background: var(--fondo); font-size: 11px; overflow: hidden; }
+.ic img { width: 52px; height: 52px; padding: 4px; background: #fff; border-radius: 8px; }
+.ic span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); }
+.lista { list-style: none; margin: 0; padding: 0; }
+.lista li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--borde); }
+.lista .abrir { flex: 1; min-width: 0; padding: 12px 4px; border: 0; background: none; text-align: left; }
+.lista .abrir span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista small, #recientes small { color: var(--suave); }

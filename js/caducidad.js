@@ -74,7 +74,7 @@ export function completar(e, autorPorDefecto = "") {
   const elaboracion = deISO(e.elaboracion) || deISO(hoyISO());
   let caducidad = deISO(e.caducidad);
   if (!caducidad) {
-    const dias = Number.isInteger(e.dias) ? e.dias : Number(info.dias);
+    const dias = /^\d+$/.test(String(e.dias ?? "")) ? Number(e.dias) : Number(info.dias);
     caducidad = sumarDias(elaboracion, dias);
   }
   const icono = e.icono || info.icono || "";

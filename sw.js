@@ -1,11 +1,11 @@
 // Caché para que la app abra al instante y funcione sin cobertura (salvo hablar con Claude).
 // Sube VERSION cada vez que publiques cambios.
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE = `etiquetas-${VERSION}`;
 const ARCHIVOS = [
   "./", "index.html", "estilo.css", "manifest.webmanifest",
   "js/app.js", "js/claude.js", "js/config.js", "js/caducidad.js", "js/plantillas.js",
-  "js/plantillas_base.js", "js/render.js", "js/raster.js", "js/printer.js",
+  "js/plantillas_base.js", "js/iconos_red.js", "js/selector_iconos.js", "js/galeria.js", "js/historial.js", "js/render.js", "js/raster.js", "js/printer.js",
   "data/caducidades.json", "data/iconos.json", "vendor/anthropic-sdk-1.21.0.js",
   "icons/icono-192.png", "icons/icono-512.png",
   "fonts/BarlowCondensed-Bold.ttf", "fonts/BarlowCondensed-SemiBold.ttf",

@@ -3,7 +3,10 @@
 import { MODELOS, MODELO_POR_DEFECTO, VERSION_APP } from "./config.js";
 import { cargarTabla } from "./caducidad.js";
 import { prepararFuentes, bitsACanvas, renderPrueba } from "./render.js";
-import { cargarIconos, plantillasPropias, borrarPropia } from "./plantillas.js";
+import { cargarIconos, plantillasPropias, borrarPropia, buscarPlantilla } from "./plantillas.js";
+import { configurarGaleria, abrirGaleria, abrirFormulario } from "./galeria.js";
+import { configurarSelector } from "./selector_iconos.js";
+import { guardarConversacion, leerConversacion, borrarConversacion, listarConversaciones } from "./historial.js";
 import { aBitmap } from "./raster.js";
 import { P15, hayBluetooth } from "./printer.js";
 
@@ -11,6 +14,7 @@ const $ = (id) => document.getElementById(id);
 const chat = $("chat");
 const impresora = new P15();
 let conversacion = null;
+let ficha = null; // {id, titulo, vista, estado}: lo que se guarda de la conversación abierta
 let ocupado = false;
 let foto = null; // {media_type, data, url}
 let colaImpresion = Promise.resolve();
@@ -32,6 +36,7 @@ function moduloClaude() {
 const ajustes = {
   get clave() { return localStorage.getItem("p15.clave") || ""; },
   get modelo() { return localStorage.getItem("p15.modelo") || MODELO_POR_DEFECTO; },
+  get guardar() { return localStorage.getItem("p15.guardar") !== "0"; },
   get autor() { return localStorage.getItem("p15.autor") || ""; },
 };
 
@@ -52,7 +57,6 @@ function pintarPropias() {
     borrar.title = `Borrar ${p.nombre}`;
     borrar.onclick = () => {
       borrarPropia(p.id);
-      conversacion = null; // el catálogo ha cambiado
       pintarPropias();
     };
     li.append(nombre, borrar);
@@ -65,26 +69,177 @@ function abrirAjustes() {
   $("clave").value = ajustes.clave;
   $("modelo").value = ajustes.modelo;
   $("autor").value = ajustes.autor;
+  $("guardar").checked = ajustes.guardar;
   $("ajustes").showModal();
 }
 
 $("btn-ajustes").onclick = abrirAjustes;
 $("ajustes").addEventListener("close", () => {
   if ($("ajustes").returnValue !== "ok") return;
-  const antes = [ajustes.clave, ajustes.modelo, ajustes.autor].join("|");
+  const antes = [ajustes.clave, ajustes.autor].join("|");
+  localStorage.setItem("p15.guardar", $("guardar").checked ? "1" : "0");
   localStorage.setItem("p15.clave", $("clave").value.trim());
   localStorage.setItem("p15.modelo", $("modelo").value);
   localStorage.setItem("p15.autor", $("autor").value.trim());
-  if (antes !== [ajustes.clave, ajustes.modelo, ajustes.autor].join("|")) {
-    conversacion = null; // con otro modelo o clave empezamos de cero
+  if (conversacion && antes !== [ajustes.clave, ajustes.autor].join("|")) {
+    ficha.estado = conversacion.estado(); // se vuelve a crear, con la clave nueva, donde estaba
+    conversacion = null;
   }
 });
 
-$("btn-nueva").onclick = () => {
+// --------------------------------------------------------------------------- conversaciones
+
+function vaciarChat() {
   conversacion = null;
+  ficha = null;
   chat.querySelectorAll(".msg, .lote").forEach((n) => n.remove());
   ocultarAviso();
+}
+
+function siLibre(accion) {
+  if (ocupado) aviso("Espera a que Claude termine de responder.");
+  else accion();
+}
+
+$("btn-nueva").onclick = () => siLibre(() => {
+  vaciarChat();
+  pintarRecientes();
+});
+
+function anotar(elemento) {
+  ficha?.vista.push(elemento);
+}
+
+async function guardarFicha() {
+  if (!ficha || !ajustes.guardar) return;
+  if (conversacion) ficha.estado = conversacion.estado();
+  ficha.actualizada = Date.now();
+  try {
+    await guardarConversacion(ficha);
+  } catch (e) {
+    aviso(`No se pudo guardar la conversación: ${e?.message || e}`, "mal");
+  }
+}
+
+async function abrirConversacion(id) {
+  const guardada = await leerConversacion(id);
+  if (!guardada) {
+    aviso("Esa conversación ya no está guardada.", "mal");
+    return;
+  }
+  vaciarChat();
+  ficha = guardada;
+  $("recientes").replaceChildren();
+  for (const v of ficha.vista) {
+    if (v.tipo === "usuario") burbujaUsuario(v.texto, v.imagen);
+    else if (v.tipo === "claude") pintarTexto(burbuja("claude"), v.texto);
+    else if (v.tipo === "error") burbuja("error", v.texto);
+    else if (v.tipo === "lote") pintarLote(v.items);
+    else if (v.tipo === "plantilla") pintarPlantilla(v.nombre, v.bits);
+  }
+  bajar();
+}
+
+const cuando = (ms) => new Date(ms).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function botonConversacion(c, prefijo = "") {
+  const b = document.createElement("button");
+  b.type = "button";
+  const t = document.createElement("span");
+  t.textContent = prefijo + c.titulo;
+  const f = document.createElement("small");
+  f.textContent = cuando(c.actualizada);
+  b.append(t, document.createElement("br"), f);
+  b.onclick = () => siLibre(() => {
+    $("historial").close();
+    abrirConversacion(c.id).catch((e) => aviso(e.message, "mal"));
+  });
+  return b;
+}
+
+/** En la pantalla de inicio: seguir con la última conversación. */
+async function pintarRecientes() {
+  $("recientes").replaceChildren();
+  const [ultima] = await listarConversaciones(1).catch(() => []);
+  if (ultima && !ficha) $("recientes").replaceChildren(botonConversacion(ultima, "Continuar: "));
+}
+
+async function pintarHistorial() {
+  const lista = await listarConversaciones();
+  $("hist-vacio").hidden = lista.length > 0;
+  $("hist-lista").replaceChildren(...lista.map((c) => {
+    const li = document.createElement("li");
+    const abrir = botonConversacion(c);
+    abrir.className = "abrir";
+    const borrar = document.createElement("button");
+    borrar.type = "button";
+    borrar.className = "icono";
+    borrar.textContent = "🗑";
+    borrar.setAttribute("aria-label", `Borrar ${c.titulo}`);
+    borrar.onclick = () => {
+      // Dos toques para borrar: el primero solo pide confirmación.
+      if (!borrar.dataset.seguro) {
+        borrar.dataset.seguro = "1";
+        borrar.textContent = "¿Borrar?";
+        return;
+      }
+      siLibre(async () => {
+        await borrarConversacion(c.id);
+        if (ficha?.id === c.id) vaciarChat();
+        pintarHistorial();
+        pintarRecientes();
+      });
+    };
+    li.append(abrir, borrar);
+    return li;
+  }));
+}
+$("btn-historial").onclick = async () => {
+  try {
+    await pintarHistorial();
+    $("historial").showModal();
+  } catch (e) {
+    aviso(`No se pudieron leer las conversaciones: ${e?.message || e}`, "mal");
+  }
 };
+$("hist-cerrar").onclick = () => $("historial").close();
+
+// --------------------------------------------------------------------------- plantillas sin Claude
+
+const ATAJOS = { zapatos: "Zapatos", congelado: "Congelado", regalo: "Regalo", tupper: "Tupper", tarro: "Tarro", percha: "Ropa" };
+{
+  const boton = (texto, accion) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = texto;
+    b.onclick = () => listo.then(accion).catch((e) => aviso(e.message, "mal"));
+    $("atajos").append(b);
+  };
+  boton("▦ Plantillas", abrirGaleria);
+  for (const [id, nombre] of Object.entries(ATAJOS)) boton(nombre, () => abrirFormulario(buscarPlantilla(id)));
+}
+configurarGaleria({
+  autor: () => ajustes.autor,
+  imprimir: async (trabajos) => {
+    await asegurarImpresora(); // primero, mientras dura el "toque"
+    await imprimir(trabajos);
+  },
+});
+configurarSelector({
+  traductor: async (texto) => {
+    if (!ajustes.clave) return texto;
+    const clave = `p15.trad.${texto.toLowerCase()}`;
+    const sabida = localStorage.getItem(clave);
+    if (sabida) return sabida;
+    try {
+      const ingles = await (await moduloClaude()).traducirBusqueda(ajustes.clave, texto);
+      localStorage.setItem(clave, ingles);
+      return ingles;
+    } catch {
+      return texto; // sin traducir también se puede buscar
+    }
+  },
+});
 
 // --------------------------------------------------------------------------- avisos
 
@@ -204,10 +359,19 @@ function pintarTexto(div, texto) {
   });
 }
 
-function pintarLote(lista) {
+function burbujaUsuario(texto, urlFoto) {
+  const yo = burbuja("usuario", texto);
+  if (urlFoto) {
+    const img = document.createElement("img");
+    img.src = urlFoto;
+    yo.prepend(img);
+  }
+}
+
+/** items: [{bits, copias, titulo, pie}]; las copias se cambian sobre el mismo objeto que se guarda. */
+function pintarLote(items) {
   const lote = document.createElement("div");
   lote.className = "lote";
-  const items = lista.map((l) => ({ bits: l.bits, copias: l.copias, titulo: l.titulo, valores: l.valores }));
   for (const it of items) {
     const t = document.createElement("div");
     t.className = "tarjeta";
@@ -216,9 +380,7 @@ function pintarLote(lista) {
     pie.className = "pie";
     const titulo = document.createElement("span");
     titulo.className = "titulo";
-    titulo.textContent = it.valores
-      ? `${it.titulo} · cad. ${it.valores.caducidad.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "numeric" })}`
-      : it.titulo;
+    titulo.textContent = it.pie;
     const copias = document.createElement("div");
     copias.className = "copias";
     const menos = document.createElement("button");
@@ -253,12 +415,12 @@ function pintarLote(lista) {
   bajar();
 }
 
-function pintarPlantilla(plantilla, bits) {
+function pintarPlantilla(nombre, bits) {
   const t = document.createElement("div");
   t.className = "tarjeta plantilla";
   const cab = document.createElement("div");
   cab.className = "titulo";
-  cab.textContent = `Plantilla guardada: ${plantilla.nombre} (ejemplo)`;
+  cab.textContent = `Plantilla guardada: ${nombre} (ejemplo)`;
   t.append(cab, bitsACanvas(bits, 3));
   const lote = document.createElement("div");
   lote.className = "lote";
@@ -285,12 +447,10 @@ async function enviar() {
   ocupado = true;
   $("btn-enviar").disabled = true;
   ocultarAviso();
-  const yo = burbuja("usuario", texto);
-  if (foto) {
-    const img = document.createElement("img");
-    img.src = foto.url;
-    yo.prepend(img);
-  }
+  $("recientes").replaceChildren();
+  ficha ||= { id: crypto.randomUUID(), titulo: (texto || "Foto").slice(0, 60), vista: [], estado: null };
+  burbujaUsuario(texto, foto?.url);
+  anotar({ tipo: "usuario", texto, imagen: foto?.url });
   const imagen = foto && { media_type: foto.media_type, data: foto.data };
   $("texto").value = "";
   autoAltura();
@@ -298,12 +458,19 @@ async function enviar() {
 
   let respuesta = burbuja("claude escribiendo");
   let acumulado = "";
+  let anotado = "";
+  const anotarTexto = () => {
+    const t = acumulado.trim();
+    const nuevo = t.startsWith(anotado) ? t.slice(anotado.length).trim() : t;
+    if (nuevo) anotar({ tipo: "claude", texto: nuevo });
+    anotado = t;
+  };
   let modulo = null;
   try {
     await listo;
     modulo = await moduloClaude();
     if (!conversacion) {
-      conversacion = new modulo.Conversacion({ apiKey: ajustes.clave, modelo: ajustes.modelo, autor: ajustes.autor });
+      conversacion = new modulo.Conversacion({ apiKey: ajustes.clave, modelo: ajustes.modelo, autor: ajustes.autor, estado: ficha.estado });
     }
     await conversacion.enviar({ texto, imagen }, {
       alTexto: (delta) => {
@@ -311,12 +478,25 @@ async function enviar() {
         pintarTexto(respuesta, acumulado.trimStart());
         bajar();
       },
-      alEtiquetas: (lista) => pintarLote(lista),
-      alPlantilla: ({ plantilla, bits }) => pintarPlantilla(plantilla, bits),
+      alEtiquetas: (lista) => {
+        const fecha = (d) => d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "numeric" });
+        const items = lista.map((l) => ({ bits: l.bits, copias: l.copias, titulo: l.titulo,
+          pie: l.valores ? `${l.titulo} · cad. ${fecha(l.valores.caducidad)}` : l.titulo }));
+        anotarTexto();
+        anotar({ tipo: "lote", items });
+        pintarLote(items);
+      },
+      alPlantilla: ({ plantilla, bits }) => {
+        anotarTexto();
+        anotar({ tipo: "plantilla", nombre: plantilla.nombre, bits });
+        pintarPlantilla(plantilla.nombre, bits);
+      },
       alNuevoBloque: () => {
+        anotarTexto();
         respuesta.classList.remove("escribiendo");
         if (!acumulado.trim()) respuesta.remove();
         acumulado = "";
+        anotado = "";
         respuesta = burbuja("claude escribiendo");
       },
     });
@@ -324,12 +504,17 @@ async function enviar() {
   } catch (e) {
     console.error(e);
     if (!acumulado.trim()) respuesta.remove();
-    burbuja("error", modulo ? modulo.mensajeDeError(e) : `No se pudo cargar la app: ${e?.message || e}. Cierra y vuelve a abrirla.`);
+    const mensaje = modulo ? modulo.mensajeDeError(e) : `No se pudo cargar la app: ${e?.message || e}. Cierra y vuelve a abrirla.`;
+    burbuja("error", mensaje);
+    anotarTexto();
+    anotar({ tipo: "error", texto: mensaje });
   } finally {
     respuesta.classList.remove("escribiendo");
     ocupado = false;
     $("btn-enviar").disabled = false;
     bajar();
+    anotarTexto();
+    guardarFicha();
   }
 }
 
@@ -428,6 +613,8 @@ window.addEventListener("unhandledrejection", (ev) => aviso(`Error: ${ev.reason?
 
 $("version").textContent = `Versión ${VERSION_APP}`;
 pintarImpresora("desconectada");
+pintarRecientes();
+navigator.storage?.persist?.().catch(() => {}); // que el móvil no borre lo guardado si falta sitio
 listo.then(moduloClaude).catch((e) => aviso(`Error cargando la app: ${e?.message || e}`, "mal"));
 if (!ajustes.clave) setTimeout(abrirAjustes, 300);
 if ("serviceWorker" in navigator && location.protocol === "https:") {

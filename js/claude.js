@@ -1,6 +1,7 @@
 // Conversación con Claude. Herramientas:
 //   proponer_etiquetas: lote de etiquetas (plantilla + campos, o SVG libre). La app las dibuja y
 //     le devuelve cómo quedan en 1 bit en el turno siguiente.
+//   buscar_iconos: busca siluetas en internet y se las enseña a Claude.
 //   guardar_plantilla: crea o actualiza una plantilla propia (se guarda en el móvil).
 
 // SDK oficial empaquetado en un solo archivo (vendor/), sin depender de ningún CDN.
@@ -9,12 +10,13 @@ import { ESTILOS } from "./config.js";
 import { tabla, hoyISO, deISO } from "./caducidad.js";
 import { bitsAPngBase64 } from "./render.js";
 import { PLANTILLAS_BASE } from "./plantillas_base.js";
-import { iconos, renderPlantilla, plantillasPropias, guardarPropia } from "./plantillas.js";
+import {
+  iconos, iconosPropios, buscarIcono, catalogo, buscarPlantilla, renderPlantilla, plantillasPropias, guardarPropia,
+} from "./plantillas.js";
+import { asegurarIcono, buscarEnRed, hojaIconos } from "./iconos_red.js";
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
-export const catalogo = () => [...PLANTILLAS_BASE, ...plantillasPropias()];
-const buscarPlantilla = (id) => catalogo().find((p) => p.id === id);
 
 // --------------------------------------------------------------------------- herramientas
 
@@ -42,7 +44,7 @@ function herramientas() {
                   description: "valores de los campos de la plantilla (texto)",
                   additionalProperties: { type: ["string", "number"] },
                 },
-                estilo: { type: "string", enum: Object.keys(ESTILOS), description: "letra del texto principal (opcional)" },
+                estilo: { type: "string", enum: Object.keys(ESTILOS), description: "SOLO si el usuario pide expresamente otra letra; cada plantilla ya tiene la suya" },
                 svg: { type: "string", description: "solo con plantilla \"libre\": SVG completo de 264x96" },
                 titulo: { type: "string", description: "solo con \"libre\": descripción corta" },
                 copias: { type: "integer", minimum: 1, maximum: 20 },
@@ -52,6 +54,19 @@ function herramientas() {
           },
         },
         required: ["etiquetas"],
+      },
+    },
+    {
+      name: "buscar_iconos",
+      description:
+        "Busca siluetas en internet (colecciones libres) cuando la biblioteca no tiene lo que hace falta. " +
+        "Devuelve hasta 9 con su id («mdi:giraffe») y su imagen a tamaño de impresión. Usa el id en el campo " +
+        "icono o en data-icono: la app lo guarda en el móvil para las próximas veces.",
+      eager_input_streaming: true,
+      input_schema: {
+        type: "object",
+        properties: { consulta: { type: "string", description: "una o dos palabras EN INGLÉS" } },
+        required: ["consulta"],
       },
     },
     {
@@ -119,7 +134,8 @@ function promptSistema() {
   const pls = catalogo().map((p) => {
     const campos = p.campos.map((c) => `${c.nombre}${c.obligatorio ? "*" : ""} (${c.desc})`).join("; ");
     const propia = PLANTILLAS_BASE.includes(p) ? "" : " [propia]";
-    return `- ${p.id}${propia}: ${p.nombre}. ${p.uso}${p.comida ? " Calcula la caducidad." : ""}\n  Campos: ${campos}`;
+    const palabras = p.palabras ? ` Úsala cuando digan: ${p.palabras}.` : "";
+    return `- ${p.id}${propia}: ${p.nombre}. ${p.uso}${palabras}${usaCaducidad(p) ? " Calcula la caducidad." : ""}\n  Campos: ${campos}`;
   }).join("\n");
   const grupos = {};
   for (const [n, ic] of Object.entries(iconos())) (grupos[ic.grupo] ||= []).push(n);
@@ -134,9 +150,14 @@ Responde en español y breve.
 - Cuando pidan etiquetas (por texto, dictado o foto de un ticket o albarán), llama a proponer_etiquetas \
 con todas. La app las dibuja y las enseña; el usuario las imprime con un botón. Tú no imprimes: nunca \
 digas que algo se ha impreso.
-- Elige para cada etiqueta la plantilla del catálogo que mejor encaje y rellena sus campos. Elige \
-también un icono adecuado de la biblioteca cuando la plantilla lo admita (en comida, el que mejor \
-represente el plato).
+- Las plantillas son formatos FIJOS: la misma petición debe dar siempre la misma etiqueta. Si lo pedido \
+encaja con una, úsala siempre y solo rellena sus campos con el texto del usuario, sin adornarlo ni \
+abreviarlo. No cambies de plantilla, de letra ni de diseño por tu cuenta; hazlo solo si lo piden.
+- Si falta un dato opcional, deja el campo fuera; no lo inventes. Si falta uno obligatorio, pregúntalo. \
+Si dan un dato sin campo propio (la talla de unos zapatos), ponlo en el campo de texto principal.
+- La app deduce el icono del texto («Filetes de merluza» lleva un pez). Rellena "icono" solo si lo piden \
+o si el texto no nombra nada reconocible (una lasaña: pasta). En zapatos, sin pista sale una zapatilla. \
+Si la biblioteca no tiene nada adecuado, usa buscar_iconos.
 - Después de proponer, resume en una o dos frases. Pregunta solo si algo es ambiguo de verdad.
 - Si piden cambios, vuelve a llamar a proponer_etiquetas con el lote completo corregido.
 - En el turno siguiente a cada propuesta recibes la imagen en 1 bit de cada etiqueta, exactamente como \
@@ -155,9 +176,9 @@ ${listaIconos}
 
 ## Comida: vida útil
 La caducidad = elaboración + días de la categoría (tabla orientativa; la decide la cocina según su APPCC). \
+La plantilla "congelado" no lleva caducidad, solo la fecha de congelación. \
 Pon "caducidad" o "dias" solo si el usuario lo dice o el producto lo exige. La elaboración es hoy salvo \
-que digan otra fecha. Si no encaja ninguna categoría se usa "${t.por_defecto}". Para el congelador usa \
-la plantilla "congelado" con la categoría congelado.
+que digan otra fecha. Si no encaja ninguna categoría se usa "${t.por_defecto}".
 ${filas}
 
 ## Fotos de tickets o albaranes
@@ -189,11 +210,31 @@ function fechaHoy() {
 // --------------------------------------------------------------------------- procesar
 
 const esFecha = (s) => s === undefined || s === "" || !!deISO(String(s));
+const usaCaducidad = (p) => !!p.comida && /\{\{\s*caducidad/.test(p.svg);
 const PLANTILLA_LIBRE = { id: "libre", campos: [] };
 
 function tituloDe(campos, p) {
   const principal = p.campos.find((c) => c.obligatorio && campos[c.nombre]);
   return (principal && campos[principal.nombre]) || campos.producto || campos.titulo || p.nombre;
+}
+
+async function comprobarIcono(nombre) {
+  await asegurarIcono(nombre);
+  if (!buscarIcono(nombre)) throw new Error(`el icono '${nombre}' no está en la biblioteca (prueba con buscar_iconos).`);
+}
+
+async function procesarBusqueda(consulta) {
+  if (typeof consulta !== "string" || !consulta.trim()) throw new Error("falta 'consulta'.");
+  const lista = await buscarEnRed(consulta, 9);
+  if (!lista.length) return [{ type: "text", text: "Sin resultados. Prueba con otra palabra en inglés o dibuja la silueta en un diseño libre." }];
+  const contenido = [];
+  for (let i = 0; i < lista.length; i += 3) {
+    const grupo = lista.slice(i, i + 3);
+    const { bits } = await hojaIconos(grupo);
+    contenido.push({ type: "text", text: `De izquierda a derecha: ${grupo.map((ic) => ic.id).join(", ")}` });
+    contenido.push({ type: "image", source: { type: "base64", media_type: "image/png", data: bitsAPngBase64(bits, 2) } });
+  }
+  return contenido;
 }
 
 async function procesarEtiquetas(input, autor) {
@@ -208,6 +249,7 @@ async function procesarEtiquetas(input, autor) {
       if (e.estilo && !ESTILOS[e.estilo]) throw new Error(`el estilo '${e.estilo}' no existe.`);
       if (e.plantilla === "libre") {
         if (typeof e.svg !== "string" || !e.svg.includes("<svg")) throw new Error("falta 'svg'.");
+        for (const [, n] of e.svg.matchAll(/data-icono="([^"{]+)"/g)) await comprobarIcono(n);
         const { bits } = await renderPlantilla({ ...PLANTILLA_LIBRE, svg: e.svg }, campos, { autor });
         res.push({ copias, bits, titulo: e.titulo || "Diseño libre", plantilla: "libre" });
         continue;
@@ -219,8 +261,9 @@ async function procesarEtiquetas(input, autor) {
       if (p.comida && (!esFecha(campos.elaboracion) || !esFecha(campos.caducidad))) {
         throw new Error("fecha no válida (usa YYYY-MM-DD).");
       }
+      if (campos.icono) await comprobarIcono(campos.icono);
       const { bits, valores } = await renderPlantilla(p, campos, { estilo: e.estilo, autor });
-      res.push({ copias, bits, titulo: tituloDe(campos, p), plantilla: p.id, valores: p.comida ? valores : null });
+      res.push({ copias, bits, titulo: tituloDe(campos, p), plantilla: p.id, valores: usaCaducidad(p) ? valores : null });
     } catch (err) {
       errores.push(`Etiqueta ${i + 1}: ${err.message}`);
     }
@@ -243,6 +286,9 @@ async function procesarPlantilla(input, autor) {
     icono: input.icono || "",
     ejemplo: ejemplo || {},
   };
+  for (const [, n] of svg.matchAll(/data-icono="([^"{]+)"/g)) await comprobarIcono(n);
+  if (plantilla.icono) await comprobarIcono(plantilla.icono);
+  if (plantilla.ejemplo.icono) await comprobarIcono(String(plantilla.ejemplo.icono));
   const valoresEjemplo = Object.fromEntries(Object.entries(plantilla.ejemplo).map(([k, v]) => [k, String(v)]));
   const { bits } = await renderPlantilla(plantilla, valoresEjemplo, { autor });
   guardarPropia(plantilla);
@@ -290,13 +336,64 @@ export function mensajeDeError(e) {
   return String(e?.message || e);
 }
 
+// Lo que el usuario puede cambiar en el móvil a mitad de conversación.
+function catalogoPropio() {
+  const pls = plantillasPropias().map((p) => `${p.id} (${p.nombre}; campos: ${p.campos.map((c) => c.nombre + (c.obligatorio ? "*" : "")).join(", ")})`);
+  const ics = Object.entries(iconosPropios()).map(([k, ic]) => `${k} (${ic.nombre})`);
+  return `Plantillas propias: ${pls.join("; ") || "ninguna"}. Iconos propios: ${ics.join(", ") || "ninguno"}.`;
+}
+
+/** Pasa al inglés una búsqueda de iconos con el modelo más barato. */
+export async function traducirBusqueda(apiKey, texto) {
+  const cliente = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 15000 });
+  const msg = await cliente.messages.create({
+    model: "claude-haiku-5-5",
+    max_tokens: 2000,
+    messages: [{ role: "user", content: `Traduce al inglés este término para buscar un icono. Responde solo con una o dos palabras en minúsculas, sin puntuación: ${texto}` }],
+  });
+  const t = msg.content.filter((b) => b.type === "text").map((b) => b.text).join(" ").trim().toLowerCase();
+  return /^[a-z][a-z -]{1,40}$/.test(t) ? t : texto;
+}
+
+const sinRazonamiento = (mensajes) => mensajes.map((m) => (Array.isArray(m.content)
+  ? { ...m, content: m.content.filter((b) => b.type !== "thinking" && b.type !== "redacted_thinking") } : m));
+
 export class Conversacion {
-  constructor({ apiKey, modelo, autor }) {
+  /** `estado` (de una conversación guardada) la continúa donde estaba. */
+  constructor({ apiKey, modelo, autor, estado }) {
     this.cliente = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 2 });
-    this.modelo = modelo;
     this.autor = autor || "";
-    this.mensajes = [];
-    this.pendientes = []; // resultados de herramienta que viajan con el próximo mensaje del usuario
+    // La API exige que lo ya enviado no cambie: las instrucciones y herramientas se fijan al empezar
+    // y las novedades (fecha, plantillas, iconos) van en los mensajes siguientes.
+    Object.assign(this, estado || {
+      modelo,
+      sistema: promptSistema(),
+      herramientas: herramientas(),
+      mensajes: [],
+      pendientes: [], // resultados de herramienta que viajan con el próximo mensaje del usuario
+      fechaDicha: "",
+      catalogoDicho: catalogoPropio(),
+    });
+  }
+
+  /** Lo necesario para guardarla y continuarla otro día. */
+  estado() {
+    const { modelo, sistema, herramientas, mensajes, pendientes, fechaDicha, catalogoDicho } = this;
+    return { modelo, sistema, herramientas, mensajes, pendientes, fechaDicha, catalogoDicho };
+  }
+
+  async pedir(alTexto) {
+    const flujo = this.cliente.messages.stream({
+      model: this.modelo,
+      max_tokens: 16000,
+      system: [{ type: "text", text: this.sistema }],
+      tools: this.herramientas,
+      messages: this.mensajes,
+      output_config: { effort: "medium" },
+      cache_control: { type: "ephemeral" },
+    });
+    flujo.on("text", (delta) => alTexto?.(delta));
+    return flujo.finalMessage();
   }
 
   /**
@@ -306,30 +403,34 @@ export class Conversacion {
   async enviar({ texto, imagen }, { alTexto, alEtiquetas, alPlantilla, alNuevoBloque } = {}) {
     const contenido = [...this.pendientes];
     if (imagen) contenido.push({ type: "image", source: { type: "base64", ...imagen } });
+    const antes = { mensajes: [...this.mensajes], pendientes: this.pendientes, fechaDicha: this.fechaDicha, catalogoDicho: this.catalogoDicho };
+    if (this.fechaDicha !== hoyISO()) {
+      this.fechaDicha = hoyISO();
+      contenido.push({ type: "text", text: `[Aviso de la app] ${fechaHoy()}` });
+    }
+    if (this.catalogoDicho !== catalogoPropio()) {
+      this.catalogoDicho = catalogoPropio();
+      contenido.push({ type: "text", text: `[Aviso de la app] Ha cambiado lo guardado en el móvil. ${this.catalogoDicho}` });
+    }
     contenido.push({ type: "text", text: texto?.trim() || "Haz las etiquetas de lo que hay en esta foto." });
-    const copiaMensajes = this.mensajes.length;
-    const copiaPendientes = this.pendientes;
     this.pendientes = [];
     this.mensajes.push({ role: "user", content: contenido });
 
     try {
-      for (let vuelta = 0; vuelta < 4; vuelta++) {
+      for (let vuelta = 0; vuelta < 6; vuelta++) {
         if (vuelta) alNuevoBloque?.();
-        const flujo = this.cliente.messages.stream({
-          model: this.modelo,
-          max_tokens: 16000,
-          system: [{ type: "text", text: promptSistema() }, { type: "text", text: fechaHoy() }],
-          tools: herramientas(),
-          messages: this.mensajes,
-          output_config: { effort: "medium" },
-          cache_control: { type: "ephemeral" },
-        });
-        flujo.on("text", (delta) => alTexto?.(delta));
-        const msg = await flujo.finalMessage();
+        let msg;
+        try {
+          msg = await this.pedir(alTexto);
+        } catch (e) {
+          // Si aun así la API no reconoce el razonamiento guardado, se sigue sin él.
+          if (!(e instanceof Anthropic.BadRequestError) || !/bound to a different conversation/i.test(e.message)) throw e;
+          this.mensajes = sinRazonamiento(this.mensajes);
+          msg = await this.pedir(alTexto);
+        }
 
         if (msg.stop_reason === "refusal") {
-          this.mensajes.length = copiaMensajes;
-          this.pendientes = copiaPendientes;
+          Object.assign(this, antes);
           alTexto?.("\n(Claude no puede ayudar con esta petición.)");
           return;
         }
@@ -345,7 +446,10 @@ export class Conversacion {
             if (msg.stop_reason === "max_tokens") {
               throw new Error("La respuesta se cortó por larga. Simplifica los SVG o propone menos etiquetas.");
             }
-            if (uso.name === "guardar_plantilla") {
+            if (uso.name === "buscar_iconos") {
+              resultados.push({ type: "tool_result", tool_use_id: uso.id, content: await procesarBusqueda(uso.input?.consulta) });
+              seguir = true;
+            } else if (uso.name === "guardar_plantilla") {
               const r = await procesarPlantilla(uso.input, this.autor);
               alPlantilla?.(r);
               resultados.push(resultadoPlantilla(uso.id, r));
@@ -367,10 +471,11 @@ export class Conversacion {
         }
         this.mensajes.push({ role: "user", content: resultados });
       }
+      // Se agotaron las vueltas con resultados ya enviados: el historial no puede quedar en turno de usuario.
+      Object.assign(this, antes);
       alTexto?.("\n(No consiguió terminar; prueba a pedirlo de otra forma.)");
     } catch (e) {
-      this.mensajes.length = copiaMensajes;
-      this.pendientes = copiaPendientes;
+      Object.assign(this, antes);
       throw e;
     }
   }

@@ -16,6 +16,7 @@
     <button id="btn-impresora" class="chip" title="Conectar impresora">
       <span class="punto"></span><span id="txt-impresora">Conectar P15</span>
     </button>
+    <button id="btn-historial" class="icono" title="Conversaciones" aria-label="Conversaciones">🕘</button>
     <button id="btn-nueva" class="icono" title="Nueva conversación" aria-label="Nueva conversación">✚</button>
     <button id="btn-ajustes" class="icono" title="Ajustes" aria-label="Ajustes">⚙</button>
   </header>
@@ -25,12 +26,15 @@
       <p><b>¿Qué etiquetas necesitas?</b></p>
       <p>Escribe o dicta, por ejemplo <i>“pechuga de pollo y salsa boloñesa de hoy”</i>, o haz una foto
         del ticket 📷. También diseños especiales: <i>“una con un dinosaurio que ponga Feliz cumple”</i>.</p>
+      <p>Con los botones de abajo rellenas un formato fijo sin usar Claude.</p>
+      <div id="recientes"></div>
     </div>
   </main>
 
   <div id="aviso" hidden></div>
 
   <footer>
+    <nav id="atajos" aria-label="Plantillas"></nav>
     <div id="adjunto" hidden>
       <img id="adjunto-img" alt="Foto adjunta">
       <button id="adjunto-quitar" aria-label="Quitar foto">✕</button>
@@ -56,6 +60,8 @@
       <label>Modelo
         <select id="modelo"></select>
       </label>
+      <p class="nota">El cambio de modelo se aplica a las conversaciones nuevas.</p>
+      <label class="marca"><input id="guardar" type="checkbox"> Guardar las conversaciones en este móvil</label>
       <p class="nota">Sonnet: unos 1–4 céntimos por petición. Haiku: mucho más barato. Opus: el que mejor diseña.</p>
       <label>Iniciales para las etiquetas (opcional)
         <input id="autor" maxlength="6" placeholder="p. ej. JF">
@@ -67,8 +73,63 @@
         <button type="button" id="btn-prueba">Imprimir prueba</button>
         <button type="submit" value="ok" class="primario">Guardar</button>
       </div>
+      <p class="nota">Iconos: Phosphor (MIT), Material Design Icons (Apache 2.0), Font Awesome (CC BY 4.0) y
+        <a href="https://game-icons.net" target="_blank" rel="noopener">Game-icons.net</a> (CC BY 3.0). Buscador: Iconify.</p>
       <p class="nota" id="version"></p>
     </form>
+  </dialog>
+
+  <dialog id="historial">
+    <header class="barra"><h2>Conversaciones</h2><button type="button" id="hist-cerrar" class="icono" aria-label="Cerrar">✕</button></header>
+    <ul id="hist-lista" class="lista"></ul>
+    <p class="nota" id="hist-vacio">Aún no hay conversaciones guardadas.</p>
+  </dialog>
+
+  <dialog id="galeria" class="grande">
+    <header class="barra">
+      <button type="button" id="gal-volver" class="icono" aria-label="Volver">‹</button>
+      <h2 id="gal-titulo">Plantillas</h2>
+      <button type="button" id="gal-cerrar" class="icono" aria-label="Cerrar">✕</button>
+    </header>
+    <div id="gal-lista"></div>
+    <div id="gal-form" hidden>
+      <div id="gal-previa" class="papel"></div>
+      <div id="gal-campos"></div>
+      <p id="gal-error" class="nota" role="status"></p>
+      <div class="pie">
+        <div class="copias"><button type="button" id="gal-menos" aria-label="Menos copias">−</button><span id="gal-copias">1</span><button type="button" id="gal-mas" aria-label="Más copias">+</button></div>
+        <button type="button" id="gal-imprimir" class="btn-imprimir">Imprimir</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="selector-iconos" class="grande">
+    <header class="barra"><h2>Elegir icono</h2><button type="button" id="ic-cerrar" class="icono" aria-label="Cerrar">✕</button></header>
+    <div id="ic-explorar">
+      <input id="ic-buscar" type="search" placeholder="Buscar: jirafa, sandalia…" autocomplete="off" enterkeyhint="search">
+      <div class="fila">
+        <button type="button" id="ic-auto">Automático</button>
+        <label class="boton">Subir imagen<input id="ic-archivo" type="file" accept=".svg,image/*" hidden></label>
+        <button type="button" id="ic-red" class="primario">Buscar en internet</button>
+      </div>
+      <div id="ic-lista"></div>
+    </div>
+    <div id="ic-revisar" hidden>
+      <p class="nota">Así saldrá impreso:</p>
+      <div id="ic-muestra" class="papel"></div>
+      <p class="nota" id="ic-origen"></p>
+      <div id="ic-contraste">
+        <label>Contraste <input id="ic-umbral" type="range" min="20" max="240" value="128"></label>
+        <label class="marca"><input id="ic-invertir" type="checkbox"> Invertir blanco y negro</label>
+      </div>
+      <label>Nombre <input id="ic-nombre" maxlength="30" autocomplete="off"></label>
+      <p class="nota" id="ic-error"></p>
+      <div class="fila">
+        <button type="button" id="ic-volver">Volver</button>
+        <button type="button" id="ic-borrar">Borrar</button>
+        <button type="button" id="ic-usar" class="primario">Guardar y usar</button>
+      </div>
+    </div>
   </dialog>
 
   <script type="module" src="js/app.js"></script>

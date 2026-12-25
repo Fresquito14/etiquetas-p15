@@ -1,5 +1,5 @@
 // Súbela junto con VERSION en sw.js cada vez que publiques (se ve en ⚙ Ajustes).
-export const VERSION_APP = "3";
+export const VERSION_APP = "4 (2.0)";
 
 // Parámetros validados en la P15R (copiados de config.yaml del proyecto Python).
 export const ETIQUETA = {

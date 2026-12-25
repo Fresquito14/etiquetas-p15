@@ -14,6 +14,7 @@
 import { ESTILOS } from "./config.js";
 import { completar, diaSemana, fechaCorta, fechaLarga } from "./caducidad.js";
 import { analizarSVG, renderSVG } from "./render.js";
+import { PLANTILLAS_BASE } from "./plantillas_base.js";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -24,18 +25,73 @@ export async function cargarIconos() {
   if (!ICONOS) ICONOS = await (await fetch(new URL("../data/iconos.json", import.meta.url))).json();
   return ICONOS;
 }
-export const iconos = () => ICONOS || {};
+// Los iconos propios (de internet o importados) se guardan en el móvil con la misma forma que los de la app.
+const CLAVE_ICONOS = "p15.iconos";
+let PROPIOS = null;
+export function iconosPropios() {
+  if (!PROPIOS) {
+    try {
+      PROPIOS = JSON.parse(localStorage.getItem(CLAVE_ICONOS) || "{}");
+    } catch {
+      PROPIOS = {};
+    }
+  }
+  return PROPIOS;
+}
+function escribirIconos(tabla) {
+  try {
+    localStorage.setItem(CLAVE_ICONOS, JSON.stringify(tabla));
+  } catch {
+    throw new Error("No queda sitio en el móvil para guardar más iconos. Borra alguno de los tuyos.");
+  }
+  PROPIOS = tabla;
+}
+/** Guarda un icono con el nombre que le dé el usuario y devuelve su clave. */
+export function guardarIcono(nombre, { vb, svg, origen = "" }, clave = "") {
+  const limpio = normalizar(nombre).replace(/[^a-z0-9_]/g, "") || "icono";
+  let id = clave || limpio;
+  for (let n = 2; !clave && iconos()[id]; n++) id = `${limpio}_${n}`;
+  escribirIconos({ ...iconosPropios(), [id]: { vb, svg, grupo: "propios", alias: [limpio], origen, nombre: nombre.trim() || id } });
+  return id;
+}
+export function borrarIcono(clave) {
+  const { [clave]: _, ...resto } = iconosPropios();
+  escribirIconos(resto);
+}
+export const iconos = () => ({ ...iconosPropios(), ...(ICONOS || {}) });
 
 const normalizar = (t) => (t || "").toLowerCase().trim().normalize("NFKD")
   .replace(/[̀-ͯ]/g, "").replace(/[\s-]+/g, "_");
 
 export function buscarIcono(nombre) {
+  const tabla = iconos();
+  const literal = (nombre || "").trim();
+  if (tabla[literal]) return tabla[literal]; // incluye claves de internet como "mdi:sheep"
   const clave = normalizar(nombre);
   if (!clave) return null;
-  const tabla = iconos();
   if (tabla[clave]) return tabla[clave];
   for (const ic of Object.values(tabla)) if (ic.alias?.includes(clave)) return ic;
   return null;
+}
+
+// Para deducir el icono del texto: manda el animal («filetes de merluza» es un pez), luego el corte
+// («pechugas» sin más es pollo) y por último cualquier otra palabra.
+const ANIMALES = new Set(["pollo", "vaca", "cerdo", "pez", "cordero", "pavo", "pato", "conejo", "gamba",
+  "cangrejo", "calamar", "pulpo", "mejillon", "jabali", "ciervo"]);
+const CORTES = { pechuga: "pollo", ala: "pollo", higado: "pollo", lomo: "cerdo", costilla: "cerdo", albondiga: "vaca", redondo: "vaca" };
+const VACIAS = new Set(["de", "del", "la", "el", "los", "las", "con", "y", "en", "a", "al", "para", "sin", "un", "una"]);
+const singulares = (p) => [p, ...(p.endsWith("s") ? [p.slice(0, -1)] : []), ...(p.endsWith("es") ? [p.slice(0, -2)] : [])];
+
+/** Clave del icono que mejor encaja con el texto dentro de esos grupos (y de los propios), o "". */
+export function sugerirIcono(texto, grupos = []) {
+  const palabras = normalizar(texto).replace(/[^a-z0-9_]/g, "_").split("_").filter((p) => p && !VACIAS.has(p)).map(singulares);
+  const tabla = Object.entries(iconos()).filter(([n, ic]) => ic.grupo === "propios" || grupos.includes(ic.grupo) ||
+    (grupos.includes("comida") && ANIMALES.has(n)));
+  const buscar = (formas) => tabla.find(([n, ic]) => formas.includes(n) || ic.alias?.some((a) => formas.includes(a)))?.[0];
+  const pares = palabras.slice(1).map((b, i) => palabras[i].flatMap((x) => b.map((y) => `${x}_${y}`)));
+  const sueltas = palabras.map(buscar);
+  return pares.map(buscar).find(Boolean) || sueltas.find((n) => ANIMALES.has(n)) ||
+    (grupos.includes("comida") && palabras.flat().map((p) => CORTES[p]).find(Boolean)) || sueltas.find(Boolean) || "";
 }
 
 // --------------------------------------------------------------------------- valores
@@ -228,10 +284,17 @@ function ponerIcono(g, valores) {
  */
 export function rellenar(plantilla, campos = {}, { estilo, autor } = {}) {
   let valores = { ...campos };
+  let deCategoria = "";
   if (plantilla.comida) {
     const c = completar({ ...campos, plantilla: undefined }, autor);
-    valores = { ...valores, ...c, icono: campos.icono || c.icono };
+    valores = { ...valores, ...c, icono: campos.icono };
+    deCategoria = c.icono;
   }
+  if (!hayValor(valores.icono) && plantilla.iconosDe) {
+    const principal = plantilla.campos.find((c) => c.obligatorio);
+    valores.icono = sugerirIcono(String(campos[principal?.nombre] || ""), plantilla.iconosDe);
+  }
+  if (!hayValor(valores.icono)) valores.icono = deCategoria;
   if (!hayValor(valores.icono) && plantilla.icono) valores.icono = plantilla.icono;
 
   const raiz = analizarSVG(plantilla.svg);
@@ -282,6 +345,9 @@ export function plantillasPropias() {
     return [];
   }
 }
+
+export const catalogo = () => [...PLANTILLAS_BASE, ...plantillasPropias()];
+export const buscarPlantilla = (id) => catalogo().find((p) => p.id === id);
 
 export function guardarPropia(p) {
   const lista = plantillasPropias().filter((x) => x.id !== p.id);

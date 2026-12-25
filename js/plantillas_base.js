@@ -11,14 +11,48 @@ const CAMPOS_COMIDA = [
   { nombre: "elaboracion", desc: "YYYY-MM-DD; por defecto hoy" },
   { nombre: "caducidad", desc: "YYYY-MM-DD; solo para forzarla" },
   { nombre: "dias", desc: "días de vida útil; solo para forzarlos" },
-  { nombre: "icono", desc: "icono de la biblioteca; por defecto el de la categoría" },
+  { nombre: "icono", desc: "por defecto sale del texto o de la categoría" },
   { nombre: "notas", desc: "texto corto opcional (alérgenos, lote…)" },
+];
+
+// Las tres de regalo comparten estructura: solo cambian el icono por defecto y la letra del nombre.
+const regalo = (id, nombre, palabras, uso, icono, letra, ejemplo) => ({
+  id, nombre, palabras, uso, icono,
+  campos: [
+    { nombre: "para", desc: "para quién es", obligatorio: true },
+    { nombre: "de", desc: "de parte de quién (opcional)" },
+    { nombre: "mensaje", desc: "mensaje corto opcional («¡Felicidades!»)" },
+    { nombre: "icono", desc: `icono; por defecto ${icono}` },
+  ],
+  ejemplo,
+  svg: S(`
+    <rect x="1.5" y="1.5" width="261" height="93" rx="13" fill="none" stroke="#000" stroke-width="3"/>
+    <g data-icono="{{icono}}" data-caja="11 13 70 70"/>
+    <text data-caja="90 9 252 21" data-tam="11-15" letter-spacing="2" ${PEQ_B}>PARA</text>
+    <text data-si-no="de mensaje" data-caja="90 26 252 86" data-lineas="2" data-tam="18-54" data-fuente="titulo" ${letra}>{{para}}</text>
+    <text data-si="de" data-si-no="mensaje" data-caja="90 25 252 65" data-tam="18-44" data-fuente="titulo" ${letra}>{{para}}</text>
+    <text data-si="mensaje" data-si-no="de" data-caja="90 25 252 65" data-tam="18-44" data-fuente="titulo" ${letra}>{{para}}</text>
+    <text data-si="de mensaje" data-caja="90 27 252 54" data-tam="16-31" data-fuente="titulo" ${letra}>{{para}}</text>
+    <text data-si="de" data-si-no="mensaje" data-caja="90 69 252 88" data-tam="12-19" ${PEQ}>De {{de}}</text>
+    <text data-si="mensaje" data-si-no="de" data-caja="90 69 252 88" data-tam="12-19" ${PEQ}>{{mensaje}}</text>
+    <text data-si="de mensaje" data-caja="90 57 252 72" data-tam="12-16" ${PEQ}>{{mensaje}}</text>
+    <text data-si="de mensaje" data-caja="90 74 252 89" data-tam="12-16" ${PEQ_B}>De {{de}}</text>`),
+});
+const REGALOS = [
+  regalo("regalo", "Regalo", "regalo, para regalar", "Etiqueta de regalo para cualquier ocasión.", "regalo",
+    'font-family="Lobster" font-weight="400"', { para: "Mamá", de: "Lucía" }),
+  regalo("regalo_navidad", "Regalo de Navidad", "Navidad, Reyes, amigo invisible", "Regalos de Navidad y Reyes.", "arbol_navidad",
+    'font-family="Mountains of Christmas" font-weight="700"', { para: "Abuela", de: "Todos", mensaje: "¡Feliz Navidad!" }),
+  regalo("regalo_cumple", "Regalo de cumpleaños", "cumpleaños, cumple", "Regalos de cumpleaños.", "tarta_velas",
+    'font-family="Fredoka" font-weight="600"', { para: "Pablo", mensaje: "¡Felicidades!" }),
 ];
 
 export const PLANTILLAS_BASE = [
   {
     id: "tupper",
     nombre: "Tupper con icono",
+    palabras: "tupper, comida, nevera, ticket",
+    iconosDe: ["comida"],
     uso: "Comida en recipientes: icono del alimento, nombre grande, elaboración y caducidad en pastilla negra. La preferida para comida.",
     comida: true,
     icono: "cubiertos",
@@ -50,22 +84,30 @@ export const PLANTILLAS_BASE = [
   {
     id: "congelado",
     nombre: "Congelado",
-    uso: "Comida para el congelador: copo de nieve, fecha de congelación y consumo con año.",
+    palabras: "congelar, congelado, congelador",
+    uso: "Comida para el congelador: animal o alimento en grande, descripción y fecha de congelación. No lleva caducidad.",
     comida: true,
-    campos: CAMPOS_COMIDA,
-    ejemplo: { producto: "Croquetas de jamón", categoria: "congelado" },
+    icono: "copo",
+    iconosDe: ["comida"],
+    campos: [
+      { nombre: "producto", desc: "descripción del producto", obligatorio: true },
+      { nombre: "elaboracion", desc: "fecha de congelación, YYYY-MM-DD; por defecto hoy", etiqueta: "Fecha de congelado" },
+      { nombre: "icono", desc: "animal o alimento; por defecto sale del texto" },
+    ],
+    ejemplo: { producto: "Pechugas de pollo" },
     svg: S(`
-      <rect x="0" y="0" width="70" height="96" rx="9"/>
-      <g data-icono="copo" data-caja="9 6 52 52" data-color="#fff" data-fondo="#000"/>
-      <text data-caja="3 66 67 88" data-tam="9-15" fill="#fff" font-family="Barlow Condensed" font-weight="700">CONGELADO</text>
-      <text data-caja="78 3 261 58" data-lineas="2" data-tam="16-52" ${TITULO}>{{producto}}</text>
-      <rect x="78" y="62" width="183" height="2"/>
-      <text data-caja="78 66 261 79" data-tam="10-15" data-alinear="izquierda" ${PEQ}>Congelado {{elaboracion|larga}} · {{autor}}</text>
-      <text data-caja="78 80 261 95" data-tam="11-16" data-alinear="izquierda" ${PEQ_B}>Consumir antes {{caducidad|larga}}</text>`),
+      <g data-icono="{{icono}}" data-caja="3 6 82 84"/>
+      <rect x="90" y="8" width="2.5" height="80"/>
+      <text data-caja="98 3 261 57" data-lineas="2" data-tam="16-48" ${TITULO}>{{producto}}</text>
+      <rect x="98" y="62" width="163" height="32" rx="7"/>
+      <g data-icono="copo" data-caja="102 66 24 24" data-color="#fff" data-fondo="#000"/>
+      <text data-caja="129 64 257 92" data-tam="13-21" fill="#fff" ${PEQ_B}>Congelado {{elaboracion|larga}}</text>`),
   },
   {
     id: "tarro",
     nombre: "Tarro de despensa",
+    palabras: "tarro, bote, despensa, especias",
+    iconosDe: ["comida"],
     uso: "Botes y tarros (harina, arroz, legumbres, especias, café…): marco doble, icono y nombre en mayúsculas; abajo un detalle opcional (p. ej. «Abierto 16/12/26»).",
     icono: "tarro",
     campos: [
@@ -86,28 +128,26 @@ export const PLANTILLAS_BASE = [
   {
     id: "zapatos",
     nombre: "Caja de zapatos",
-    uso: "Cajas de zapatos: icono del calzado, descripción, talla en pastilla negra y temporada/dueño.",
+    palabras: "zapatos, zapatillas, botas, sandalias, calzado",
+    uso: "Cajas de zapatos: icono del calzado y el modelo en grande.",
     icono: "zapatilla",
+    iconosDe: ["calzado"],
     campos: [
-      { nombre: "descripcion", desc: "qué zapatos son («Botines negros de piel»)", obligatorio: true },
-      { nombre: "talla", desc: "número de talla" },
-      { nombre: "temporada", desc: "invierno, verano…" },
-      { nombre: "persona", desc: "de quién son" },
-      { nombre: "icono", desc: "zapatilla, zapatilla_correr, bota, tacon… (por defecto zapatilla)" },
+      { nombre: "modelo", desc: "el modelo, tal como lo diga el usuario", obligatorio: true },
+      { nombre: "icono", desc: "tipo de calzado; por defecto sale del texto (zapatilla si no se deduce)" },
     ],
-    ejemplo: { descripcion: "Botines negros de piel", talla: "42", temporada: "Invierno", icono: "bota" },
+    ejemplo: { modelo: "Botines negros de piel" },
     svg: S(`
       <g data-icono="{{icono}}" data-caja="4 8 82 80"/>
       <rect x="91" y="8" width="2.5" height="80"/>
-      <text data-si="talla|temporada|persona" data-caja="99 3 261 60" data-lineas="2" data-tam="16-46" ${TITULO}>{{descripcion}}</text>
-      <text data-si-no="talla temporada persona" data-caja="99 4 261 92" data-lineas="2" data-tam="16-52" ${TITULO}>{{descripcion}}</text>
-      <text data-si="talla" data-caja="99 65 175 94" data-tam="14-22" data-alinear="izquierda" data-pastilla="7" data-relleno="7" fill="#fff" ${PEQ_B}>TALLA {{talla}}</text>
-      <text data-si="talla" data-caja="178 65 261 94" data-tam="11-18" data-alinear="derecha" ${PEQ}>{{temporada}} · {{persona}}</text>
-      <text data-si-no="talla" data-caja="99 65 261 94" data-tam="11-20" data-alinear="izquierda" ${PEQ}>{{temporada}} · {{persona}}</text>`),
+      <text data-caja="99 5 261 88" data-lineas="3" data-tam="16-52" ${TITULO}>{{modelo}}</text>`),
   },
+  ...REGALOS,
   {
     id: "percha",
     nombre: "Percha / ropa",
+    palabras: "percha, ropa, cajón, armario",
+    iconosDe: ["ropa"],
     uso: "Perchas y cajones de ropa: bloque negro con icono, prenda o persona en grande, talla enorme a la derecha y un detalle opcional.",
     icono: "percha",
     campos: [
@@ -132,6 +172,7 @@ export const PLANTILLAS_BASE = [
   {
     id: "nombre",
     nombre: "Nombre para marcar cosas",
+    palabras: "nombre, marcar",
     uso: "Marcar objetos, ropa del cole, fiambreras de niños…: nombre grande y simpático con un icono opcional a cada lado.",
     campos: [
       { nombre: "nombre", desc: "el nombre", obligatorio: true },
@@ -148,7 +189,7 @@ export const PLANTILLAS_BASE = [
   {
     id: "generica",
     nombre: "Genérica",
-    uso: "Cualquier otra cosa (cajas, cables, documentos, regalos…): icono opcional, título y subtítulo opcional.",
+    uso: "Cualquier otra cosa (cajas, cables, documentos…): icono opcional, título y subtítulo opcional.",
     campos: [
       { nombre: "titulo", desc: "texto principal", obligatorio: true },
       { nombre: "subtitulo", desc: "línea pequeña opcional" },
