@@ -1,6 +1,6 @@
 // Caché para que la app abra al instante y funcione sin cobertura (salvo hablar con Claude).
 // Sube VERSION cada vez que publiques cambios.
-const VERSION = "v6";
+const VERSION = "v7";
 const CACHE = `etiquetas-${VERSION}`;
 const ARCHIVOS = [
   "./", "index.html", "estilo.css", "manifest.webmanifest",

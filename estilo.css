@@ -173,3 +173,10 @@ dialog textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; b
 .letras { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
 .letras button { flex: none; min-height: 48px; font-size: 19px; }
 #gal-previa { position: sticky; top: calc(env(safe-area-inset-top) + 54px); z-index: 1; padding-bottom: 4px; background: var(--panel); }
+
+/* Escribir sin que se mueva la pantalla: con letra de menos de 16px el móvil hace zoom al tocar el cuadro */
+input, select, textarea, dialog input, dialog select, dialog textarea { font-size: 16px; }
+html, body { overflow: hidden; overscroll-behavior: none; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body, dialog { touch-action: pan-x pan-y; }
+main, dialog { overscroll-behavior: contain; }

@@ -252,3 +252,16 @@ $("gal-imprimir").onclick = async () => {
     $("gal-imprimir").disabled = !vista;
   }
 };
+
+// Con el teclado abierto, el campo en el que se escribe queda siempre justo debajo de la vista previa.
+function mostrarCampo() {
+  const el = document.activeElement;
+  if (!el?.matches("#gal-campos input, #gal-campos textarea")) return;
+  const campo = el.getBoundingClientRect();
+  const arriba = $("gal-previa").getBoundingClientRect().bottom + 28; // deja ver también el título del campo
+  const abajo = window.innerHeight - 12;
+  if (campo.top < arriba) $("galeria").scrollTop -= arriba - campo.top;
+  else if (campo.bottom > abajo) $("galeria").scrollTop += Math.min(campo.bottom - abajo, campo.top - arriba);
+}
+$("gal-campos").addEventListener("focusin", () => requestAnimationFrame(mostrarCampo));
+window.addEventListener("resize", mostrarCampo); // al abrirse el teclado la pantalla encoge
