@@ -1,14 +1,14 @@
 // Interfaz: chat con Claude, vista previa de etiquetas e impresión por Bluetooth.
 
-import { MODELOS, MODELO_POR_DEFECTO, VERSION_APP } from "./config.js?v=11";
-import { cargarTabla } from "./caducidad.js?v=11";
-import { prepararFuentes, vistaEtiqueta, renderPrueba } from "./render.js?v=11";
-import { cargarIconos, plantillasPropias, borrarPropia, buscarPlantilla } from "./plantillas.js?v=11";
-import { configurarGaleria, abrirGaleria, abrirFormulario } from "./galeria.js?v=11";
-import { configurarSelector } from "./selector_iconos.js?v=11";
-import { guardarConversacion, leerConversacion, borrarConversacion, listarConversaciones } from "./historial.js?v=11";
-import { aBitmap } from "./raster.js?v=11";
-import { P15, hayBluetooth } from "./printer.js?v=11";
+import { MODELOS, MODELO_POR_DEFECTO, VERSION_APP } from "./config.js?v=12";
+import { cargarTabla } from "./caducidad.js?v=12";
+import { prepararFuentes, vistaEtiqueta, renderPrueba } from "./render.js?v=12";
+import { cargarIconos, plantillasPropias, borrarPropia, buscarPlantilla } from "./plantillas.js?v=12";
+import { configurarGaleria, abrirGaleria, abrirFormulario } from "./galeria.js?v=12";
+import { configurarSelector } from "./selector_iconos.js?v=12";
+import { guardarConversacion, leerConversacion, borrarConversacion, listarConversaciones } from "./historial.js?v=12";
+import { aBitmap } from "./raster.js?v=12";
+import { P15, hayBluetooth } from "./printer.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
@@ -33,7 +33,7 @@ const listo = Promise.all([cargarTabla(), prepararFuentes(), cargarIconos()]);
 let promesaClaude = null;
 function moduloClaude() {
   if (!promesaClaude) {
-    promesaClaude = import("./claude.js?v=11").catch((e) => {
+    promesaClaude = import("./claude.js?v=12").catch((e) => {
       promesaClaude = null; // que el siguiente intento vuelva a probar
       throw e;
     });
@@ -91,7 +91,12 @@ for (const b of $("tema").children) {
 function abrirAjustes() {
   pintarTema();
   pintarPropias();
-  $("clave").value = ajustes.clave;
+  // La clave solo se lee; el cuadro para escribirla (y el teclado) sale al pulsar el botón.
+  $("clave").value = "";
+  $("clave-nueva").hidden = true;
+  $("clave-guardada").hidden = false;
+  $("clave-texto").textContent = ajustes.clave ? `Guardada ····${ajustes.clave.slice(-4)}` : "Sin clave todavía";
+  $("btn-clave").textContent = ajustes.clave ? "Actualizar" : "Añadir";
   $("modelo").value = ajustes.modelo;
   $("autor").value = ajustes.autor;
   $("guardar").checked = ajustes.guardar;
@@ -102,11 +107,16 @@ function abrirAjustes() {
 $("btn-menu").onclick = () => $("menu").showModal();
 $("menu").addEventListener("click", () => $("menu").close(), true);
 $("btn-ajustes").onclick = abrirAjustes;
+$("btn-clave").onclick = () => {
+  $("clave-guardada").hidden = true;
+  $("clave-nueva").hidden = false;
+  $("clave").focus();
+};
 $("ajustes").addEventListener("close", () => {
   if ($("ajustes").returnValue !== "ok") return;
   const antes = [ajustes.clave, ajustes.autor].join("|");
   localStorage.setItem("p15.guardar", $("guardar").checked ? "1" : "0");
-  localStorage.setItem("p15.clave", $("clave").value.trim());
+  if ($("clave").value.trim()) localStorage.setItem("p15.clave", $("clave").value.trim());
   localStorage.setItem("p15.modelo", $("modelo").value);
   localStorage.setItem("p15.autor", $("autor").value.trim());
   if (conversacion && antes !== [ajustes.clave, ajustes.autor].join("|")) {
@@ -656,6 +666,22 @@ seguirPantalla();
 // Ningún fallo debe quedar en silencio.
 window.addEventListener("error", (ev) => aviso(`Error: ${ev.message}`, "mal"));
 window.addEventListener("unhandledrejection", (ev) => aviso(`Error: ${ev.reason?.message || ev.reason}`, "mal"));
+
+// Si hay una versión publicada más nueva que la abierta, se carga sola, salvo que se esté haciendo algo.
+const miVersion = +new URL(import.meta.url).searchParams.get("v");
+async function buscarVersionNueva() {
+  try {
+    const pagina = await (await fetch(`./?t=${Date.now()}`, { cache: "no-store" })).text();
+    const nueva = +pagina.match(/app\.js\?v=(\d+)/)?.[1];
+    if (!(nueva > miVersion) || new URLSearchParams(location.search).get("v") === String(nueva)) return;
+    const enUso = ficha || ocupado || foto || impresora.conectada || $("texto").value || document.querySelector("dialog[open]");
+    if (!enUso) location.replace(`./?v=${nueva}`); // con otra dirección el navegador no usa la página guardada
+  } catch { /* sin conexión: se sigue con la que hay */ }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) buscarVersionNueva();
+});
+buscarVersionNueva();
 
 $("version").textContent = `Versión ${VERSION_APP}`;
 pintarImpresora("desconectada");

@@ -192,6 +192,14 @@ dialog select {
 }
 dialog textarea { resize: vertical; }
 dialog input[type="range"] { padding: 0; accent-color: var(--acento); }
+dialog h2:focus { outline: none; }
+#clave-guardada { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+#clave-texto { flex: 1; min-width: 0; color: var(--suave); }
+#clave-guardada button { min-height: 44px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 6px; background: var(--panel); }
+/* Guardar siempre a la vista */
+#ajustes { padding-bottom: 0; }
+#form-ajustes .fila { position: sticky; bottom: 0; margin: 20px -20px 8px; padding: 10px 20px; border-top: 1px solid var(--borde); background: var(--fondo); }
+#version { padding-bottom: 14px; }
 .nota { margin: 6px 0; font-size: 13px; color: var(--suave); }
 .nota a { color: var(--enlace); }
 .marca { display: flex !important; align-items: center; gap: 10px; }

@@ -6,7 +6,7 @@ let TABLA = null;
 
 export async function cargarTabla() {
   if (!TABLA) {
-    const r = await fetch(new URL("../data/caducidades.json?v=11", import.meta.url));
+    const r = await fetch(new URL("../data/caducidades.json?v=12", import.meta.url));
     TABLA = await r.json();
   }
   return TABLA;

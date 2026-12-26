@@ -6,7 +6,7 @@
 //   -> ir al hueco 1D 0C -> fin 10 FF F1 45
 // Paquetes de 180 bytes cada 10 ms, gastando los créditos que concede la característica CX.
 
-import { IMPRESORA } from "./config.js?v=11";
+import { IMPRESORA } from "./config.js?v=12";
 
 const uuid = (corto) => `0000${corto}-0000-1000-8000-00805f9b34fb`;
 const SERVICIO = uuid("ff00");

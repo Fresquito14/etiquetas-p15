@@ -6,14 +6,14 @@
 
 // SDK oficial empaquetado en un solo archivo (vendor/), sin depender de ningún CDN.
 import Anthropic from "../vendor/anthropic-sdk-1.21.0.js";
-import { ESTILOS } from "./config.js?v=11";
-import { tabla, hoyISO, deISO } from "./caducidad.js?v=11";
-import { bitsAPngBase64 } from "./render.js?v=11";
-import { PLANTILLAS_BASE } from "./plantillas_base.js?v=11";
+import { ESTILOS } from "./config.js?v=12";
+import { tabla, hoyISO, deISO } from "./caducidad.js?v=12";
+import { bitsAPngBase64 } from "./render.js?v=12";
+import { PLANTILLAS_BASE } from "./plantillas_base.js?v=12";
 import {
   iconos, iconosPropios, buscarIcono, catalogo, buscarPlantilla, renderPlantilla, plantillasPropias, guardarPropia,
-} from "./plantillas.js?v=11";
-import { asegurarIcono, buscarEnRed, hojaIconos } from "./iconos_red.js?v=11";
+} from "./plantillas.js?v=12";
+import { asegurarIcono, buscarEnRed, hojaIconos } from "./iconos_red.js?v=12";
 
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 

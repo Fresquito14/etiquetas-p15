@@ -16,10 +16,10 @@
     oscuroMovil.addEventListener("change", aplicarTema);
   </script>
   <title>Etiquetas P15</title>
-  <link rel="manifest" href="manifest.webmanifest?v=11">
+  <link rel="manifest" href="manifest.webmanifest?v=12">
   <link rel="icon" href="icons/icono-192.png">
   <link rel="apple-touch-icon" href="icons/icono-192.png">
-  <link rel="stylesheet" href="estilo.css?v=11">
+  <link rel="stylesheet" href="estilo.css?v=12">
 </head>
 <body>
   <!-- Iconos de línea: Phosphor (MIT) -->
@@ -88,25 +88,28 @@
 
   <dialog id="ajustes">
     <form method="dialog" id="form-ajustes">
-      <h2>Ajustes</h2>
-      <div class="campo">Aspecto
-        <div class="segmentos" id="tema">
-          <button type="button" value="">Como el móvil</button>
-          <button type="button" value="claro">Claro</button>
-          <button type="button" value="oscuro">Oscuro</button>
-        </div>
-      </div>
-      <label>Clave de la API de Claude
-        <input id="clave" type="password" autocomplete="off" placeholder="sk-ant-…">
-      </label>
-      <p class="nota">Se crea en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>
-        (es aparte de la suscripción de claude.ai). Se guarda solo en este móvil. Pon un límite de gasto mensual en la consola.</p>
-      <label>Modelo
+      <h2 tabindex="-1" autofocus>Ajustes</h2>
+      <label>Modelo de Claude
         <select id="modelo"></select>
       </label>
-      <p class="nota">El cambio de modelo se aplica a las conversaciones nuevas.</p>
+      <p class="nota">Sonnet: unos 1–4 céntimos por petición. Haiku: mucho más barato. Opus: el que mejor diseña.
+        El cambio se aplica a las conversaciones nuevas.</p>
+      <div class="campo">Aspecto
+        <div class="segmentos" id="tema">
+          <button type="button" value="claro">Claro</button>
+          <button type="button" value="oscuro">Oscuro</button>
+          <button type="button" value="">Como el móvil</button>
+        </div>
+      </div>
+      <div class="campo">Clave de Claude
+        <div id="clave-guardada"><span id="clave-texto"></span><button type="button" id="btn-clave">Actualizar</button></div>
+        <div id="clave-nueva" hidden>
+          <input id="clave" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="Clave nueva">
+          <p class="nota">Se crea en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>
+            (es aparte de la suscripción de claude.ai). Se guarda solo en este móvil. Pon un límite de gasto mensual en la consola.</p>
+        </div>
+      </div>
       <label class="marca"><input id="guardar" type="checkbox"> Guardar las conversaciones en este móvil</label>
-      <p class="nota">Sonnet: unos 1–4 céntimos por petición. Haiku: mucho más barato. Opus: el que mejor diseña.</p>
       <label>Iniciales para las etiquetas (opcional)
         <input id="autor" maxlength="6" placeholder="p. ej. JF">
       </label>
@@ -176,6 +179,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=11"></script>
+  <script type="module" src="js/app.js?v=12"></script>
 </body>
 </html>

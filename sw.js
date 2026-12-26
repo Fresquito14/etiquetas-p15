@@ -1,12 +1,12 @@
 // Caché para que la app abra al instante y funcione sin cobertura (salvo hablar con Claude).
 // VERSION y los ?v= los pone scripts/version_web.py al publicar.
-const VERSION = "v11";
+const VERSION = "v12";
 const CACHE = `etiquetas-${VERSION}`;
 const ARCHIVOS = [
-  "./", "index.html", "estilo.css?v=11", "manifest.webmanifest?v=11",
-  "js/app.js?v=11", "js/claude.js?v=11", "js/config.js?v=11", "js/caducidad.js?v=11", "js/plantillas.js?v=11",
-  "js/plantillas_base.js?v=11", "js/iconos_red.js?v=11", "js/selector_iconos.js?v=11", "js/galeria.js?v=11", "js/historial.js?v=11", "js/render.js?v=11", "js/raster.js?v=11", "js/printer.js?v=11",
-  "data/caducidades.json?v=11", "data/iconos.json?v=11", "vendor/anthropic-sdk-1.21.0.js",
+  "./", "index.html", "estilo.css?v=12", "manifest.webmanifest?v=12",
+  "js/app.js?v=12", "js/claude.js?v=12", "js/config.js?v=12", "js/caducidad.js?v=12", "js/plantillas.js?v=12",
+  "js/plantillas_base.js?v=12", "js/iconos_red.js?v=12", "js/selector_iconos.js?v=12", "js/galeria.js?v=12", "js/historial.js?v=12", "js/render.js?v=12", "js/raster.js?v=12", "js/printer.js?v=12",
+  "data/caducidades.json?v=12", "data/iconos.json?v=12", "vendor/anthropic-sdk-1.21.0.js",
   "icons/icono-192.png", "icons/icono-512.png",
   "fonts/BarlowCondensed-Bold.ttf", "fonts/BarlowCondensed-SemiBold.ttf",
   "fonts/BarlowSemiCondensed-Bold.ttf", "fonts/BarlowSemiCondensed-SemiBold.ttf",
@@ -37,6 +37,7 @@ self.addEventListener("fetch", (ev) => {
     return;
   }
   // Archivos propios: primero la red (para coger cambios); sin conexión, la caché.
+  if (url.searchParams.has("t")) return; // comprobación de versión: siempre a la red
   if (url.origin === location.origin) {
     ev.respondWith(fetch(ev.request).then((r) => {
       if (r.ok) {
@@ -44,6 +45,6 @@ self.addEventListener("fetch", (ev) => {
         caches.open(CACHE).then((c) => c.put(ev.request, copia));
       }
       return r;
-    }).catch(() => caches.match(ev.request)));
+    }).catch(async () => (await caches.match(ev.request)) || (ev.request.mode === "navigate" ? caches.match("./") : Response.error())));
   }
 });

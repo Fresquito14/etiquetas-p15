@@ -1,11 +1,11 @@
 // Pantalla «Plantillas»: elegir formato, rellenar los huecos, ver la etiqueta e imprimir. Sin Claude.
 
-import { catalogo, renderPlantilla, buscarIcono } from "./plantillas.js?v=11";
-import { tabla, hoyISO, deISO } from "./caducidad.js?v=11";
-import { vistaEtiqueta } from "./render.js?v=11";
-import { ESTILOS } from "./config.js?v=11";
-import { elegirIcono } from "./selector_iconos.js?v=11";
-import { urlIcono } from "./iconos_red.js?v=11";
+import { catalogo, renderPlantilla, buscarIcono } from "./plantillas.js?v=12";
+import { tabla, hoyISO, deISO } from "./caducidad.js?v=12";
+import { vistaEtiqueta } from "./render.js?v=12";
+import { ESTILOS } from "./config.js?v=12";
+import { elegirIcono } from "./selector_iconos.js?v=12";
+import { urlIcono } from "./iconos_red.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 let opciones = { autor: () => "", imprimir: async () => {} };
