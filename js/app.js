@@ -12,6 +12,16 @@ import { P15, hayBluetooth } from "./printer.js";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
+/** Icono de línea de los que trae index.html. */
+function trazo(nombre) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  const uso = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  uso.setAttribute("href", `#i-${nombre}`);
+  svg.append(uso);
+  return svg;
+}
 const impresora = new P15();
 let conversacion = null;
 let ficha = null; // {id, titulo, vista, estado}: lo que se guarda de la conversación abierta
@@ -53,8 +63,9 @@ function pintarPropias() {
     nombre.textContent = p.nombre;
     const borrar = document.createElement("button");
     borrar.type = "button";
-    borrar.textContent = "🗑";
-    borrar.title = `Borrar ${p.nombre}`;
+    borrar.className = "icono";
+    borrar.append(trazo("borrar"));
+    borrar.setAttribute("aria-label", `Borrar ${p.nombre}`);
     borrar.onclick = () => {
       borrarPropia(p.id);
       pintarPropias();
@@ -73,6 +84,9 @@ function abrirAjustes() {
   $("ajustes").showModal();
 }
 
+// El menú se cierra al elegir algo o al tocar fuera.
+$("btn-menu").onclick = () => $("menu").showModal();
+$("menu").addEventListener("click", () => $("menu").close(), true);
 $("btn-ajustes").onclick = abrirAjustes;
 $("ajustes").addEventListener("close", () => {
   if ($("ajustes").returnValue !== "ok") return;
@@ -149,7 +163,7 @@ function botonConversacion(c, prefijo = "") {
   t.textContent = prefijo + c.titulo;
   const f = document.createElement("small");
   f.textContent = cuando(c.actualizada);
-  b.append(t, document.createElement("br"), f);
+  b.append(t, f);
   b.onclick = () => siLibre(() => {
     $("historial").close();
     abrirConversacion(c.id).catch((e) => aviso(e.message, "mal"));
@@ -174,7 +188,7 @@ async function pintarHistorial() {
     const borrar = document.createElement("button");
     borrar.type = "button";
     borrar.className = "icono";
-    borrar.textContent = "🗑";
+    borrar.append(trazo("borrar"));
     borrar.setAttribute("aria-label", `Borrar ${c.titulo}`);
     borrar.onclick = () => {
       // Dos toques para borrar: el primero solo pide confirmación.
@@ -208,16 +222,17 @@ $("hist-cerrar").onclick = () => $("historial").close();
 
 const ATAJOS = { zapatos: "Zapatos", congelado: "Congelado", regalo: "Regalo", tupper: "Tupper", tarro: "Tarro", percha: "Ropa" };
 {
-  const boton = (texto, accion) => {
+  const boton = (dibujo, texto, accion) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = texto;
+    b.append(trazo(dibujo), texto);
     b.onclick = () => listo.then(accion).catch((e) => aviso(e.message, "mal"));
     $("atajos").append(b);
   };
-  boton("✎ Texto", () => abrirFormulario(buscarPlantilla("texto")));
-  boton("▦ Plantillas", abrirGaleria);
-  for (const [id, nombre] of Object.entries(ATAJOS)) boton(nombre, () => abrirFormulario(buscarPlantilla(id)));
+  boton("texto", "Texto", () => abrirFormulario(buscarPlantilla("texto")));
+  for (const [id, nombre] of Object.entries(ATAJOS)) boton(id, nombre, () => abrirFormulario(buscarPlantilla(id)));
+  boton("formatos", "Todos", abrirGaleria);
+  $("btn-formatos").onclick = () => listo.then(abrirGaleria).catch((e) => aviso(e.message, "mal"));
 }
 configurarGaleria({
   autor: () => ajustes.autor,
@@ -266,7 +281,7 @@ function pintarImpresora(estado) {
   $("txt-impresora").textContent =
     estado === "ocupada" ? "Imprimiendo…" :
     estado === "conectada" ? impresora.nombre.replace(/_BLE$/, "") :
-    impresora.dispositivo ? "Reconectar" : "Conectar P15";
+    impresora.dispositivo ? "P15 desconectada" : "P15 sin conectar";
 }
 impresora.alCambiar = (conectada) => pintarImpresora(conectada ? "conectada" : "desconectada");
 
@@ -298,7 +313,7 @@ function imprimir(trabajos) {
         await impresora.imprimir(aBitmap(t.bits), t.copias);
         hechas += t.copias;
       }
-      aviso(`Impresas ${hechas} de ${total} ✔${impresora.aviso ? ` (ojo: ${impresora.aviso})` : ""}`, "ok");
+      aviso(`Impresas ${hechas} de ${total} ✓${impresora.aviso ? ` (ojo: ${impresora.aviso})` : ""}`, "ok");
     } finally {
       pintarImpresora(impresora.conectada ? "conectada" : "desconectada");
     }
@@ -313,7 +328,7 @@ async function alPulsarImprimir(boton, trabajos) {
     await asegurarImpresora(); // primero, mientras dura el "toque"
     await imprimir(trabajos);
     boton.classList.add("hecho");
-    boton.textContent = "Impresa ✔";
+    boton.textContent = "Impresa ✓";
   } catch (e) {
     if (e.name !== "NotFoundError") aviso(e.message, "mal");
   } finally {
@@ -382,6 +397,7 @@ function pintarLote(items) {
     const titulo = document.createElement("span");
     titulo.className = "titulo";
     titulo.textContent = it.pie;
+    titulo.hidden = it.pie === it.titulo; // ya se lee en la etiqueta
     const copias = document.createElement("div");
     copias.className = "copias";
     const menos = document.createElement("button");
@@ -439,7 +455,7 @@ async function enviar() {
     return;
   }
   if (!ajustes.clave) {
-    aviso("Primero pon tu clave de la API de Claude en ⚙ Ajustes.", "mal");
+    aviso("Primero pon tu clave de la API de Claude en Ajustes.", "mal");
     abrirAjustes();
     return;
   }

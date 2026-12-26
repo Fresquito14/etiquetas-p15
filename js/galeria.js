@@ -174,7 +174,7 @@ export function abrirFormulario(p) {
 export function abrirGaleria() {
   actual = null;
   turno++;
-  $("gal-titulo").textContent = "Plantillas";
+  $("gal-titulo").textContent = "Formatos";
   $("gal-lista").hidden = false;
   $("gal-form").hidden = true;
   $("gal-volver").hidden = true;
@@ -245,7 +245,7 @@ $("gal-imprimir").onclick = async () => {
   $("gal-error").textContent = "Imprimiendo…";
   try {
     await opciones.imprimir([trabajo]);
-    $("gal-error").textContent = "Impresa ✔";
+    $("gal-error").textContent = "Impresa ✓";
   } catch (e) {
     $("gal-error").textContent = e.name === "NotFoundError" ? "" : e.message; // NotFoundError = cerró el selector
   } finally {

@@ -1,6 +1,6 @@
 // Caché para que la app abra al instante y funcione sin cobertura (salvo hablar con Claude).
 // Sube VERSION cada vez que publiques cambios.
-const VERSION = "v8";
+const VERSION = "v9";
 const CACHE = `etiquetas-${VERSION}`;
 const ARCHIVOS = [
   "./", "index.html", "estilo.css", "manifest.webmanifest",
@@ -15,7 +15,7 @@ const ARCHIVOS = [
   "fonts/Lobster-Regular.ttf", "fonts/MountainsofChristmas-Bold.ttf",
   "fonts/AlfaSlabOne-Regular.ttf", "fonts/Bangers-Regular.ttf", "fonts/Bungee-Regular.ttf",
   "fonts/PermanentMarker-Regular.ttf", "fonts/KaushanScript-Regular.ttf", "fonts/CourierPrime-Bold.ttf",
-  "fonts/Creepster-Regular.ttf",
+  "fonts/Creepster-Regular.ttf", "fonts/Jost.ttf",
 ];
 
 self.addEventListener("install", (ev) => {

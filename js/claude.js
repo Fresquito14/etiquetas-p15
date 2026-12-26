@@ -326,7 +326,7 @@ function resultadoPlantilla(id, { plantilla, bits }) {
 // --------------------------------------------------------------------------- conversación
 
 export function mensajeDeError(e) {
-  if (e instanceof Anthropic.AuthenticationError) return "La clave de API no es válida. Revísala en ⚙ Ajustes.";
+  if (e instanceof Anthropic.AuthenticationError) return "La clave de API no es válida. Revísala en Ajustes.";
   if (e instanceof Anthropic.PermissionDeniedError) return "Esta clave no tiene permiso para usar el modelo elegido.";
   if (e instanceof Anthropic.RateLimitError) return "Demasiadas peticiones seguidas. Espera un momento y repite.";
   if (e instanceof Anthropic.APIConnectionError) return "No hay conexión con Claude. ¿Tienes internet?";
