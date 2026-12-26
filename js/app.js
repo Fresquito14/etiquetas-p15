@@ -1,14 +1,14 @@
 // Interfaz: chat con Claude, vista previa de etiquetas e impresión por Bluetooth.
 
-import { MODELOS, MODELO_POR_DEFECTO, VERSION_APP } from "./config.js";
-import { cargarTabla } from "./caducidad.js";
-import { prepararFuentes, vistaEtiqueta, renderPrueba } from "./render.js";
-import { cargarIconos, plantillasPropias, borrarPropia, buscarPlantilla } from "./plantillas.js";
-import { configurarGaleria, abrirGaleria, abrirFormulario } from "./galeria.js";
-import { configurarSelector } from "./selector_iconos.js";
-import { guardarConversacion, leerConversacion, borrarConversacion, listarConversaciones } from "./historial.js";
-import { aBitmap } from "./raster.js";
-import { P15, hayBluetooth } from "./printer.js";
+import { MODELOS, MODELO_POR_DEFECTO, VERSION_APP } from "./config.js?v=10";
+import { cargarTabla } from "./caducidad.js?v=10";
+import { prepararFuentes, vistaEtiqueta, renderPrueba } from "./render.js?v=10";
+import { cargarIconos, plantillasPropias, borrarPropia, buscarPlantilla } from "./plantillas.js?v=10";
+import { configurarGaleria, abrirGaleria, abrirFormulario } from "./galeria.js?v=10";
+import { configurarSelector } from "./selector_iconos.js?v=10";
+import { guardarConversacion, leerConversacion, borrarConversacion, listarConversaciones } from "./historial.js?v=10";
+import { aBitmap } from "./raster.js?v=10";
+import { P15, hayBluetooth } from "./printer.js?v=10";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
@@ -33,7 +33,7 @@ const listo = Promise.all([cargarTabla(), prepararFuentes(), cargarIconos()]);
 let promesaClaude = null;
 function moduloClaude() {
   if (!promesaClaude) {
-    promesaClaude = import("./claude.js").catch((e) => {
+    promesaClaude = import("./claude.js?v=10").catch((e) => {
       promesaClaude = null; // que el siguiente intento vuelva a probar
       throw e;
     });

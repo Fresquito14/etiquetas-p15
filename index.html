@@ -6,10 +6,10 @@
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbf3df">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#001011">
   <title>Etiquetas P15</title>
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" href="manifest.webmanifest?v=10">
   <link rel="icon" href="icons/icono-192.png">
   <link rel="apple-touch-icon" href="icons/icono-192.png">
-  <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="estilo.css?v=10">
 </head>
 <body>
   <!-- Iconos de línea: Phosphor (MIT) -->
@@ -36,12 +36,12 @@
   </svg>
 
   <header id="cabecera">
-    <button id="btn-menu" class="icono" aria-label="Menú" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    <button id="btn-menu" class="icono" aria-label="Menú" aria-haspopup="dialog"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-menu"/></svg></button>
     <div>
       <h1>Etiquetas</h1>
       <span id="txt-impresora" role="status">P15 sin conectar</span>
     </div>
-    <button id="btn-impresora" class="icono" title="Conectar impresora" aria-label="Conectar impresora"><svg class="i" aria-hidden="true"><use href="#i-impresora"/></svg><span class="punto"></span></button>
+    <button id="btn-impresora" class="icono" title="Conectar impresora" aria-label="Conectar impresora"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-impresora"/></svg><span class="punto"></span></button>
   </header>
 
   <main id="chat">
@@ -57,23 +57,23 @@
   <footer>
     <div id="adjunto" hidden>
       <img id="adjunto-img" alt="Foto adjunta">
-      <button id="adjunto-quitar" aria-label="Quitar foto"><svg class="i" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+      <button id="adjunto-quitar" aria-label="Quitar foto"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
     </div>
     <form id="form">
-      <label class="icono" title="Foto de un ticket" aria-label="Foto de un ticket"><svg class="i" aria-hidden="true"><use href="#i-foto"/></svg>
+      <label class="icono" title="Foto de un ticket" aria-label="Foto de un ticket"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-foto"/></svg>
         <input id="foto" type="file" accept="image/*" capture="environment" hidden>
       </label>
       <textarea id="texto" rows="1" placeholder="O pídesela a Claude…" enterkeyhint="send"></textarea>
-      <button type="button" id="btn-voz" class="icono" title="Dictar" aria-label="Dictar"><svg class="i" aria-hidden="true"><use href="#i-voz"/></svg></button>
-      <button type="button" id="btn-enviar" class="icono enviar" aria-label="Enviar"><svg class="i" aria-hidden="true"><use href="#i-enviar"/></svg></button>
+      <button type="button" id="btn-voz" class="icono" title="Dictar" aria-label="Dictar"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-voz"/></svg></button>
+      <button type="button" id="btn-enviar" class="icono enviar" aria-label="Enviar"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-enviar"/></svg></button>
     </form>
   </footer>
 
   <dialog id="menu" aria-label="Menú">
-    <button type="button" id="btn-nueva"><svg class="i" aria-hidden="true"><use href="#i-nueva"/></svg>Nueva etiqueta</button>
-    <button type="button" id="btn-formatos"><svg class="i" aria-hidden="true"><use href="#i-formatos"/></svg>Formatos</button>
-    <button type="button" id="btn-historial"><svg class="i" aria-hidden="true"><use href="#i-historial"/></svg>Conversaciones</button>
-    <button type="button" id="btn-ajustes"><svg class="i" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</button>
+    <button type="button" id="btn-nueva"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-nueva"/></svg>Nueva etiqueta</button>
+    <button type="button" id="btn-formatos"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-formatos"/></svg>Formatos</button>
+    <button type="button" id="btn-historial"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-historial"/></svg>Conversaciones</button>
+    <button type="button" id="btn-ajustes"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</button>
   </dialog>
 
   <dialog id="ajustes">
@@ -107,16 +107,16 @@
   </dialog>
 
   <dialog id="historial">
-    <header class="barra"><h2>Conversaciones</h2><button type="button" id="hist-cerrar" class="icono" aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-cerrar"/></svg></button></header>
+    <header class="barra"><h2>Conversaciones</h2><button type="button" id="hist-cerrar" class="icono" aria-label="Cerrar"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-cerrar"/></svg></button></header>
     <ul id="hist-lista" class="lista"></ul>
     <p class="nota" id="hist-vacio">Aún no hay conversaciones guardadas.</p>
   </dialog>
 
   <dialog id="galeria" class="grande">
     <header class="barra">
-      <button type="button" id="gal-volver" class="icono" aria-label="Volver"><svg class="i" aria-hidden="true"><use href="#i-volver"/></svg></button>
+      <button type="button" id="gal-volver" class="icono" aria-label="Volver"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-volver"/></svg></button>
       <h2 id="gal-titulo">Formatos</h2>
-      <button type="button" id="gal-cerrar" class="icono" aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
+      <button type="button" id="gal-cerrar" class="icono" aria-label="Cerrar"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-cerrar"/></svg></button>
     </header>
     <div id="gal-lista"></div>
     <div id="gal-form" hidden>
@@ -131,7 +131,7 @@
   </dialog>
 
   <dialog id="selector-iconos" class="grande">
-    <header class="barra"><h2>Elegir icono</h2><button type="button" id="ic-cerrar" class="icono" aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-cerrar"/></svg></button></header>
+    <header class="barra"><h2>Elegir icono</h2><button type="button" id="ic-cerrar" class="icono" aria-label="Cerrar"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-cerrar"/></svg></button></header>
     <div id="ic-explorar">
       <input id="ic-buscar" type="search" placeholder="Buscar: jirafa, sandalia…" autocomplete="off" enterkeyhint="search">
       <div class="fila">
@@ -159,6 +159,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>
