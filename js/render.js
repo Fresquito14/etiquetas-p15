@@ -1,7 +1,7 @@
 // Del SVG vectorial a los puntos de la impresora: se dibuja a 8x con las fuentes incrustadas,
 // se reduce a 264x96 (media de cada celda) y se umbraliza a blanco y negro puro (1 = negro).
 
-import { ETIQUETA, FUENTES } from "./config.js?v=10";
+import { ETIQUETA, FUENTES } from "./config.js?v=11";
 
 const SS = 8;
 const { ancho: W, alto: H } = ETIQUETA;

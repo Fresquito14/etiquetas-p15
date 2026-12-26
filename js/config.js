@@ -1,5 +1,5 @@
 // La pone scripts/version_web.py al publicar (se ve en Ajustes).
-export const VERSION_APP = "10 (2.2.1)";
+export const VERSION_APP = "11 (2.3)";
 
 // Parámetros validados en la P15R (copiados de config.yaml del proyecto Python).
 export const ETIQUETA = {

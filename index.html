@@ -3,13 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbf3df">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#001011">
+  <meta name="theme-color" content="#fbf3df">
+  <script>
+    // Antes de pintar nada, para que no parpadee: el modo elegido en Ajustes o, si no hay, el del móvil.
+    const oscuroMovil = matchMedia("(prefers-color-scheme: dark)");
+    function aplicarTema() {
+      const elegido = localStorage.getItem("p15.tema") || (oscuroMovil.matches ? "oscuro" : "claro");
+      document.documentElement.dataset.tema = elegido;
+      document.querySelector('meta[name="theme-color"]').content = elegido === "oscuro" ? "#001011" : "#fbf3df";
+    }
+    aplicarTema();
+    oscuroMovil.addEventListener("change", aplicarTema);
+  </script>
   <title>Etiquetas P15</title>
-  <link rel="manifest" href="manifest.webmanifest?v=10">
+  <link rel="manifest" href="manifest.webmanifest?v=11">
   <link rel="icon" href="icons/icono-192.png">
   <link rel="apple-touch-icon" href="icons/icono-192.png">
-  <link rel="stylesheet" href="estilo.css?v=10">
+  <link rel="stylesheet" href="estilo.css?v=11">
 </head>
 <body>
   <!-- Iconos de línea: Phosphor (MIT) -->
@@ -79,6 +89,13 @@
   <dialog id="ajustes">
     <form method="dialog" id="form-ajustes">
       <h2>Ajustes</h2>
+      <div class="campo">Aspecto
+        <div class="segmentos" id="tema">
+          <button type="button" value="">Como el móvil</button>
+          <button type="button" value="claro">Claro</button>
+          <button type="button" value="oscuro">Oscuro</button>
+        </div>
+      </div>
       <label>Clave de la API de Claude
         <input id="clave" type="password" autocomplete="off" placeholder="sk-ant-…">
       </label>
@@ -122,8 +139,8 @@
     <div id="gal-form" hidden>
       <div id="gal-previa" class="papel"></div>
       <div id="gal-campos"></div>
-      <p id="gal-error" class="nota" role="status"></p>
       <div class="pie">
+        <p id="gal-error" class="nota" role="status"></p>
         <div class="copias"><button type="button" id="gal-menos" aria-label="Menos copias">−</button><span id="gal-copias">1</span><button type="button" id="gal-mas" aria-label="Más copias">+</button></div>
         <button type="button" id="gal-imprimir" class="btn-imprimir">Imprimir</button>
       </div>
@@ -159,6 +176,6 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=10"></script>
+  <script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>

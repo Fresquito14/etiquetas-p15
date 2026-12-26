@@ -1,8 +1,8 @@
 // Iconos de fuera: buscador de colecciones libres (Iconify) e importación de imágenes propias.
 
-import { ETIQUETA } from "./config.js?v=10";
-import { renderSVG } from "./render.js?v=10";
-import { iconos, guardarIcono } from "./plantillas.js?v=10";
+import { ETIQUETA } from "./config.js?v=11";
+import { renderSVG } from "./render.js?v=11";
+import { iconos, guardarIcono } from "./plantillas.js?v=11";
 
 const API = "https://api.iconify.design";
 

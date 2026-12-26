@@ -1,11 +1,11 @@
 // Pantalla «Plantillas»: elegir formato, rellenar los huecos, ver la etiqueta e imprimir. Sin Claude.
 
-import { catalogo, renderPlantilla, buscarIcono } from "./plantillas.js?v=10";
-import { tabla, hoyISO, deISO } from "./caducidad.js?v=10";
-import { vistaEtiqueta } from "./render.js?v=10";
-import { ESTILOS } from "./config.js?v=10";
-import { elegirIcono } from "./selector_iconos.js?v=10";
-import { urlIcono } from "./iconos_red.js?v=10";
+import { catalogo, renderPlantilla, buscarIcono } from "./plantillas.js?v=11";
+import { tabla, hoyISO, deISO } from "./caducidad.js?v=11";
+import { vistaEtiqueta } from "./render.js?v=11";
+import { ESTILOS } from "./config.js?v=11";
+import { elegirIcono } from "./selector_iconos.js?v=11";
+import { urlIcono } from "./iconos_red.js?v=11";
 
 const $ = (id) => document.getElementById(id);
 let opciones = { autor: () => "", imprimir: async () => {} };
@@ -260,7 +260,7 @@ function mostrarCampo() {
   const campo = el.getBoundingClientRect();
   const arriba = $("gal-previa").getBoundingClientRect().bottom + 28; // deja ver también el título del campo
   const ver = window.visualViewport;
-  const abajo = (ver ? ver.offsetTop + ver.height : window.innerHeight) - 12;
+  const abajo = Math.min(ver ? ver.offsetTop + ver.height : window.innerHeight, $("gal-imprimir").parentElement.getBoundingClientRect().top) - 8;
   if (campo.top < arriba) $("galeria").scrollTop -= arriba - campo.top;
   else if (campo.bottom > abajo) $("galeria").scrollTop += Math.min(campo.bottom - abajo, campo.top - arriba);
 }

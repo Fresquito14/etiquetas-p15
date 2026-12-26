@@ -1,7 +1,7 @@
 // Port de etiquetas/raster.py: gira la etiqueta y la empaqueta en 1 bit para la P15R.
 // Geometría validada: giro antihorario, fila de 96 px sin relleno, 28 filas en blanco al inicio.
 
-import { ETIQUETA } from "./config.js?v=10";
+import { ETIQUETA } from "./config.js?v=11";
 
 /** bits: Uint8Array W*H (fila a fila, 1 = negro). Devuelve {datos, bytesPorFila, alto}. */
 export function aBitmap(bits, W = ETIQUETA.ancho, H = ETIQUETA.alto) {

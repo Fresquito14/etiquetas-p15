@@ -1,8 +1,8 @@
 // Ventana para elegir icono: los de la app, los propios, internet o una imagen del móvil.
 
-import { iconos, guardarIcono, borrarIcono } from "./plantillas.js?v=10";
-import { vistaEtiqueta } from "./render.js?v=10";
-import { buscarEnRed, abrirImagen, imagenAIcono, muestraIcono, urlIcono, COLECCIONES } from "./iconos_red.js?v=10";
+import { iconos, guardarIcono, borrarIcono } from "./plantillas.js?v=11";
+import { vistaEtiqueta } from "./render.js?v=11";
+import { buscarEnRed, abrirImagen, imagenAIcono, muestraIcono, urlIcono, COLECCIONES } from "./iconos_red.js?v=11";
 
 const $ = (id) => document.getElementById(id);
 const GRUPOS = { propios: "Míos", comida: "Comida", calzado: "Calzado", ropa: "Ropa", fiestas: "Regalos y fiestas",

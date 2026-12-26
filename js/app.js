@@ -1,14 +1,14 @@
 // Interfaz: chat con Claude, vista previa de etiquetas e impresión por Bluetooth.
 
-import { MODELOS, MODELO_POR_DEFECTO, VERSION_APP } from "./config.js?v=10";
-import { cargarTabla } from "./caducidad.js?v=10";
-import { prepararFuentes, vistaEtiqueta, renderPrueba } from "./render.js?v=10";
-import { cargarIconos, plantillasPropias, borrarPropia, buscarPlantilla } from "./plantillas.js?v=10";
-import { configurarGaleria, abrirGaleria, abrirFormulario } from "./galeria.js?v=10";
-import { configurarSelector } from "./selector_iconos.js?v=10";
-import { guardarConversacion, leerConversacion, borrarConversacion, listarConversaciones } from "./historial.js?v=10";
-import { aBitmap } from "./raster.js?v=10";
-import { P15, hayBluetooth } from "./printer.js?v=10";
+import { MODELOS, MODELO_POR_DEFECTO, VERSION_APP } from "./config.js?v=11";
+import { cargarTabla } from "./caducidad.js?v=11";
+import { prepararFuentes, vistaEtiqueta, renderPrueba } from "./render.js?v=11";
+import { cargarIconos, plantillasPropias, borrarPropia, buscarPlantilla } from "./plantillas.js?v=11";
+import { configurarGaleria, abrirGaleria, abrirFormulario } from "./galeria.js?v=11";
+import { configurarSelector } from "./selector_iconos.js?v=11";
+import { guardarConversacion, leerConversacion, borrarConversacion, listarConversaciones } from "./historial.js?v=11";
+import { aBitmap } from "./raster.js?v=11";
+import { P15, hayBluetooth } from "./printer.js?v=11";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
@@ -33,7 +33,7 @@ const listo = Promise.all([cargarTabla(), prepararFuentes(), cargarIconos()]);
 let promesaClaude = null;
 function moduloClaude() {
   if (!promesaClaude) {
-    promesaClaude = import("./claude.js?v=10").catch((e) => {
+    promesaClaude = import("./claude.js?v=11").catch((e) => {
       promesaClaude = null; // que el siguiente intento vuelva a probar
       throw e;
     });
@@ -75,7 +75,21 @@ function pintarPropias() {
   }
 }
 
+// El aspecto cambia al tocarlo, sin esperar a Guardar. aplicarTema() está en index.html.
+function pintarTema() {
+  for (const b of $("tema").children) b.setAttribute("aria-pressed", b.value === (localStorage.getItem("p15.tema") || ""));
+}
+for (const b of $("tema").children) {
+  b.onclick = () => {
+    if (b.value) localStorage.setItem("p15.tema", b.value);
+    else localStorage.removeItem("p15.tema");
+    window.aplicarTema();
+    pintarTema();
+  };
+}
+
 function abrirAjustes() {
+  pintarTema();
   pintarPropias();
   $("clave").value = ajustes.clave;
   $("modelo").value = ajustes.modelo;

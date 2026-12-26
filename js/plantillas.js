@@ -13,10 +13,10 @@
 //   Un campo con SALTO dentro se reparte exactamente en esas líneas.
 //   data-si="a b|c": solo se dibuja si están a Y (b O c); data-si-no="a b": solo si faltan todos.
 
-import { ESTILOS, ETIQUETA, LETRAS_ENLAZADAS } from "./config.js?v=10";
-import { completar, diaSemana, fechaCorta, fechaLarga } from "./caducidad.js?v=10";
-import { analizarSVG, renderSVG } from "./render.js?v=10";
-import { PLANTILLAS_BASE } from "./plantillas_base.js?v=10";
+import { ESTILOS, ETIQUETA, LETRAS_ENLAZADAS } from "./config.js?v=11";
+import { completar, diaSemana, fechaCorta, fechaLarga } from "./caducidad.js?v=11";
+import { analizarSVG, renderSVG } from "./render.js?v=11";
+import { PLANTILLAS_BASE } from "./plantillas_base.js?v=11";
 
 const NS = "http://www.w3.org/2000/svg";
 export const SALTO = "\uE000"; // salto de línea puesto por el usuario
@@ -25,7 +25,7 @@ export const SALTO = "\uE000"; // salto de línea puesto por el usuario
 
 let ICONOS = null;
 export async function cargarIconos() {
-  if (!ICONOS) ICONOS = await (await fetch(new URL("../data/iconos.json?v=10", import.meta.url))).json();
+  if (!ICONOS) ICONOS = await (await fetch(new URL("../data/iconos.json?v=11", import.meta.url))).json();
   return ICONOS;
 }
 // Los iconos propios (de internet o importados) se guardan en el móvil con la misma forma que los de la app.
